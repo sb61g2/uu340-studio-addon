@@ -108,9 +108,10 @@ constexpr uint8_t AX_NV_CMD_WORD_WRITE = 0x30u;
 static uint8_t  curMask = MASK_RST_N | MASK_PB3;
 static bool     wireActive = false;
 static bool     dataIsOut = false;
-static unsigned txNops = 20;
-static unsigned idleNops = 10;
-static unsigned rxUs = 2;
+static unsigned txNops = 8;
+static unsigned idleNops = 6;
+static unsigned rxSpin = 90;
+static unsigned rxTurnUs = 1;
 
 static uint8_t  binRx[BIN_MAX_PAYLOAD];
 static uint8_t  binTx[4u + BIN_MAX_PAYLOAD];
@@ -927,7 +928,7 @@ static inline void setDataInPullup() {
     constexpr uint32_t datBit = 1UL << PIN_DATA;
     GPIO.enable_w1tc = datBit;
     dataIsOut = false;
-    delayMicroseconds(rxUs);
+    if (rxTurnUs) delayMicroseconds(rxTurnUs);
   }
 }
 
@@ -948,9 +949,9 @@ static inline void clockOutBit(int bit) {
 static inline int clockInBit() {
   constexpr uint32_t clkBit = 1UL << PIN_CLK;
   GPIO.out_w1ts = clkBit;
-  spinCycles(35);
+  spinCycles(24);
   GPIO.out_w1tc = clkBit;
-  delayMicroseconds(rxUs);
+  spinCycles(rxSpin);
   return (GPIO.in >> PIN_DATA) & 1;
 }
 
@@ -1424,9 +1425,12 @@ static const char *transport_flash_program(uint16_t addr, const uint8_t *data,
     if (!err && hi != lastDh) { err = ax_write_direct(AX_SFR_NVDATA1, hi); lastDh = hi; }
     if (!err && lo != lastDl) { err = ax_write_direct(AX_SFR_NVDATA0, lo); lastDl = lo; }
     if (!err) err = ax_write_direct(AX_SFR_NVSTATUS, AX_NV_CMD_WORD_WRITE);
-    if (!err) err = ax_wait_flash();
+    if (!err) {
+      delayMicroseconds(18);
+      err = ax_wait_flash();
+    }
     if (!err) written++;
-    if ((written & 15u) == 0u) yield();
+    if ((written & 255u) == 0u) yield();
   }
   const char *r = ax_write_direct(AX_SFR_CODECONFIG, savedCfg);
   if (!err) err = r;
@@ -1813,7 +1817,7 @@ static void handleLine(char *text) {
       handleAtomicConnect();
       return;
     case 'V': {
-      const uint8_t ver[7] = {0x02, 1, 2, 0, 93, 0, 0xE2};
+      const uint8_t ver[7] = {0x02, 1, 2, 0, 94, 0, 0xE2};
       respondOk(ver, sizeof(ver));
       return;
     }
@@ -1849,8 +1853,9 @@ static void handleLine(char *text) {
     case 'F':
       silenceHubPins(8000u);
       if (!parseU32(text, 10, 64u, &num) || !num) { respondError("F expects 1..64"); return; }
-      txNops = 20u * num;
-      rxUs = 2u * num;
+      txNops = 8u * num;
+      rxSpin = 90u * num;
+      rxTurnUs = num;
       break;
     default:
       respondError("unknown command");

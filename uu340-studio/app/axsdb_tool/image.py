@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from . import protocol as p
 from .client import FlashError
 
-FLASH_WRITE_CHUNK = 128
+FLASH_WRITE_CHUNK = 512
 BOOT_VECTOR = 0xD7FE        # jump to the application, right below the bootloader
 
 

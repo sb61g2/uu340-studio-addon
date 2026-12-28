@@ -220,7 +220,7 @@ table.btbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .modal{background:var(--card);border:1.5px solid var(--border2);border-radius:16px;padding:20px;max-width:680px;width:100%;box-shadow:0 18px 48px rgba(0,0,0,.6)}
 
 /* ── TAB 3: BULK FLASH & UNLOCK ──────────────────────────────────────── */
-.modes4{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:14px}
+.modes4{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
 .mcard{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;transition:.15s;text-align:left;color:var(--text);position:relative}
 .mcard:hover{border-color:#445a80}
 .mcard.active{border-color:var(--green);background:var(--green-bg)}
@@ -362,14 +362,14 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
         </div>
 
         <div class="pin-grid">
-          <div class="ptile" id="pt-a3"><div class="pdot"></div><div class="pinfo"><div class="plbl">A3 · HUB TX <span class="ptag">direct</span></div><div class="pval" id="pv-a3">D6: 0/10</div></div></div>
-          <div class="ptile" id="pt-a2"><div class="pdot"></div><div class="pinfo"><div class="plbl">A2 · HUB RX <span class="ptag">pong</span></div><div class="pval" id="pv-a2">D5: waiting</div></div></div>
-          <div class="ptile" id="pt-b6"><div class="pdot"></div><div class="pinfo"><div class="plbl">B6 · GND <span class="ptag">return</span></div><div class="pval" id="pv-b6">No closed loop</div></div></div>
-          <div class="ptile" id="pt-b1"><div class="pdot"></div><div class="pinfo"><div class="plbl">B1 / Batt <span class="ptag">power</span></div><div class="pval" id="pv-b1">Unconfirmed</div></div></div>
-          <div class="ptile" id="pt-a5"><div class="pdot"></div><div class="pinfo"><div class="plbl">A5 · RESET <span class="ptag">direct</span></div><div class="pval" id="pv-a5">Hi-Z</div></div></div>
-          <div class="ptile" id="pt-a4"><div class="pdot"></div><div class="pinfo"><div class="plbl">A4 · ENABLE <span class="ptag">direct</span></div><div class="pval" id="pv-a4">Hi-Z</div></div></div>
-          <div class="ptile" id="pt-b4"><div class="pdot"></div><div class="pinfo"><div class="plbl">B4 · DATA <span class="ptag">direct</span></div><div class="pval" id="pv-b4">Hi-Z</div></div></div>
-          <div class="ptile" id="pt-b5"><div class="pdot"></div><div class="pinfo"><div class="plbl">B5 · CLOCK <span class="ptag">direct</span></div><div class="pval" id="pv-b5">Hi-Z</div></div></div>
+          <div class="ptile" id="pt-a3"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D6 (RX) · A3 HUB TX <span class="ptag">direct</span></div><div class="pval" id="pv-a3">D6: 0/10</div></div></div>
+          <div class="ptile" id="pt-a2"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D5 (TX) · A2 HUB RX <span class="ptag">pong</span></div><div class="pval" id="pv-a2">D5: waiting</div></div></div>
+          <div class="ptile" id="pt-b6"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 GND · B6 GROUND <span class="ptag">return</span></div><div class="pval" id="pv-b6">No closed loop</div></div></div>
+          <div class="ptile" id="pt-b1"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 3V3 / Batt · B1 PWR <span class="ptag">power</span></div><div class="pval" id="pv-b1">Unconfirmed</div></div></div>
+          <div class="ptile" id="pt-a5"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D7 · A5 RESET <span class="ptag">direct</span></div><div class="pval" id="pv-a5">Hi-Z</div></div></div>
+          <div class="ptile" id="pt-a4"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D8 · A4 ENABLE <span class="ptag">direct</span></div><div class="pval" id="pv-a4">Hi-Z</div></div></div>
+          <div class="ptile" id="pt-b4"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D9 · B4 DATA <span class="ptag">direct</span></div><div class="pval" id="pv-b4">Hi-Z</div></div></div>
+          <div class="ptile" id="pt-b5"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D10 · B5 CLOCK <span class="ptag">direct</span></div><div class="pval" id="pv-b5">Hi-Z</div></div></div>
         </div>
       </div>
 
@@ -775,13 +775,18 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
       <button class="mcard unlock" id="m-unlock" onclick="setMode('bulk-unlock')">
         <span class="badge" id="unlock-badge">0</span>
         <span class="ico">🔓</span>
-        <div class="t">Bulk Unlock Only</div>
-        <div class="s">Fast ~2 s <code>0x54</code> unlock &amp; wipe for stacks of factory-locked tags</div>
+        <div class="t">Bulk Unlock + Badge</div>
+        <div class="s">Fast ~4 s <code>0x54</code> unlock + paints <b>UNLOCKED</b> on screen (0xFF key intact)</div>
       </button>
       <button class="mcard" id="m-hub" onclick="setMode('erase-and-flash-galileo')">
         <span class="ico">📡</span>
-        <div class="t">Flash Hub Tag</div>
-        <div class="s">One-time Galileo 915 MHz wireless hub (auto-disarms after 1)</div>
+        <div class="t">Flash Wireless Hub</div>
+        <div class="s">Dedicated Galileo 915 hub · shows <b>UU340 WIRELESS HUB</b> on screen</div>
+      </button>
+      <button class="mcard" id="m-combo" onclick="setMode('erase-and-flash-galileo-combo')">
+        <span class="ico">🔀</span>
+        <div class="t">Flash Hub+Flasher Combo</div>
+        <div class="s">Dual-role XIAO Galileo 915 hub · shows <b>HUB + FLASHER</b> on screen</div>
       </button>
       <button class="mcard pause" id="m-idle" onclick="setMode('idle')">
         <span class="ico">🛡️</span>
@@ -811,10 +816,10 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
       <div class="track"><div class="fill" id="fill"></div></div>
 
       <div class="tiles4">
-        <div class="tile" id="pin7"><div class="dot"></div><div class="lbl">RESET</div><div class="val" id="mv7">—</div><div class="sub">Orange · A5</div></div>
-        <div class="tile" id="pin8"><div class="dot"></div><div class="lbl">ENABLE</div><div class="val" id="mv8">—</div><div class="sub">Yellow · A4</div></div>
-        <div class="tile" id="pin9"><div class="dot"></div><div class="lbl">DATA</div><div class="val" id="mv9">—</div><div class="sub">Green · B4</div></div>
-        <div class="tile" id="pin10"><div class="dot"></div><div class="lbl">CLOCK</div><div class="val" id="mv10">—</div><div class="sub">Blue · B5</div></div>
+        <div class="tile" id="pin7"><div class="dot"></div><div class="lbl">RESET · ESP32 D7</div><div class="val" id="mv7">—</div><div class="sub">GPIO44 · Tag A5 · Orange</div></div>
+        <div class="tile" id="pin8"><div class="dot"></div><div class="lbl">ENABLE · ESP32 D8</div><div class="val" id="mv8">—</div><div class="sub">GPIO7 · Tag A4 · Yellow</div></div>
+        <div class="tile" id="pin9"><div class="dot"></div><div class="lbl">DATA · ESP32 D9</div><div class="val" id="mv9">—</div><div class="sub">GPIO8 · Tag B4 · Green</div></div>
+        <div class="tile" id="pin10"><div class="dot"></div><div class="lbl">CLOCK · ESP32 D10</div><div class="val" id="mv10">—</div><div class="sub">GPIO9 · Tag B5 · Blue</div></div>
       </div>
 
       <div class="hist-list" id="flash-hist"></div>
@@ -1727,6 +1732,7 @@ async function poll(){
     document.getElementById('m-bulk').classList.toggle('active', d.mode==='bulk-callisto');
     document.getElementById('m-unlock').classList.toggle('active', d.mode==='bulk-unlock');
     document.getElementById('m-hub').classList.toggle('active', d.mode==='erase-and-flash-galileo');
+    document.getElementById('m-combo').classList.toggle('active', d.mode==='erase-and-flash-galileo-combo');
     document.getElementById('m-idle').classList.toggle('active', isIdle);
 
     const bb = document.getElementById('bulk-badge');

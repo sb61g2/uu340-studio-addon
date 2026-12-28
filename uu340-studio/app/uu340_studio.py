@@ -53,15 +53,22 @@ BATCH_FILE = DATA_DIR / "batch_inventory.json"
 STYLES_FILE = DATA_DIR / "styles.json"
 UI_FILE = APP_DIR / "studio_ui.html"
 
+def _fw_file(name: str) -> Path:
+    custom = DATA_DIR / "firmware" / name
+    return custom if custom.is_file() else (FW_DIR / name)
+
+
 IMAGES = {
-    "callisto": (DATA_DIR / "firmware" / "callisto-full.hex") if (DATA_DIR / "firmware" / "callisto-full.hex").is_file() else (FW_DIR / "callisto-full.hex"),
-    "galileo": (DATA_DIR / "firmware" / "galileo-full.hex") if (DATA_DIR / "firmware" / "galileo-full.hex").is_file() else (FW_DIR / "galileo-full.hex"),
+    "callisto": _fw_file("callisto-full.hex"),
+    "galileo": _fw_file("galileo-full.hex"),
+    "galileo-combo": _fw_file("galileo-combo-full.hex"),
+    "unlocked": _fw_file("unlocked-badge.hex"),
 }
-VALID_MODES = ("idle", "bulk-callisto", "bulk-unlock", "erase-and-flash-galileo")
+VALID_MODES = ("idle", "bulk-callisto", "bulk-unlock", "erase-and-flash-galileo", "erase-and-flash-galileo-combo")
 PAT_A = re.compile(r"D7=(\d+)/(\d+) D8=(-?\d+)/(-?\d+) D9=(-?\d+)/(-?\d+) D10=(-?\d+)/(-?\d+)(?: UP=(\d)(\d)(\d))?")
 PAT_W = re.compile(r"sta=(\S+) ap=(\S+) ssid=(\S*) mdns=(\S+) hub=(\d) tcp=(\d)")
 PAT_G = re.compile(r"pwr=(\d) gnd=(\d) rx=(\d) tx=(\d) pong=(\d) d5=(-?\d+) d6=(\d+)/(\d+) rtt=(\d+) age=(\d+) tags=(\d+)")
-LATEST_XIAO_VER = "020102005d00e2"
+LATEST_XIAO_VER = "020102005e00e2"
 
 SAMPLE_TOOLBOX_ITEMS = [
     {"id": "d1", "code": "D1", "title": "Metric Sockets", "items": "8-19mm 3/8\", Deep & Shallow, Ratchets, Extensions, Swivels", "cabinet": "RED CHEST", "icon": "wrench", "tag_id": "3772"},
@@ -598,6 +605,18 @@ def configure_hub_us_band() -> None:
                 add_log("Configured ShelfKit-Server radio band -> US 915 MHz")
             except Exception as exc:
                 add_log(f"US band auto-config note: {exc}")
+            try:
+                hub_title = "UU340 HUB+FLASHER" if state.get("hub_shared") or state.get("hub_mode") == "wired" else "UU340 HUB"
+                _sk_request("/api/hub-display", {
+                    "enabled": True,
+                    "panel": "2.2",
+                    "title": hub_title,
+                    "stats": True,
+                    "show_alias": True,
+                }, timeout=2.0)
+                add_log(f"Enabled 2.2\" Hub screen -> '{hub_title}'")
+            except Exception as exc:
+                add_log(f"Hub display auto-config note: {exc}")
             if state.get("hub_shared"):
                 time.sleep(0.9)
                 reengage_hub_bridge()
@@ -642,7 +661,11 @@ def start_hub_server(conn_mode: str, port: str, wifi_host: str) -> tuple[bool, s
         else:
             target_port = port
 
-        cmd = [str(py), str(srv), "--no-browser", "--host", "0.0.0.0", "--port", str(HUB_HTTP_PORT)]
+        hub_title = "UU340 HUB+FLASHER" if (shared or conn_mode == "wired") else "UU340 HUB"
+        cmd = [
+            str(py), str(srv), "--no-browser", "--host", "0.0.0.0", "--port", str(HUB_HTTP_PORT),
+            "--hub-display", "--hub-display-title", hub_title,
+        ]
         if SHELFKIT_DB:
             Path(SHELFKIT_DB).parent.mkdir(parents=True, exist_ok=True)
             cmd.extend(["--db", SHELFKIT_DB])
@@ -717,9 +740,26 @@ def flash_bridge_worker(port: str, fqbn: str) -> None:
 
 # ── AXSDB Flasher + Bulk Unlock Engine ─────────────────────────────────────
 
+def drain_serial(tr: SerialTransport, wait_s: float = 0.03) -> None:
+    """Drain any stale unread telemetry/reply bytes from USB-CDC to prevent 1-off framing desync."""
+    try:
+        if wait_s > 0:
+            time.sleep(wait_s)
+        tr._serial.reset_input_buffer()
+    except Exception:
+        pass
+
+
 def atomic_sync_and_unlock(tr: SerialTransport, client: AxdbgClient, key: bytes = b"\xFF" * 8):
+    drain_serial(tr, 0.02)
     c_hex = tr._command("C")
-    st_pre = bytes.fromhex(c_hex)
+    try:
+        st_pre = bytes.fromhex(c_hex)
+    except ValueError:
+        # Stale telemetry line (e.g. 'D7=...') was queued in USB-CDC; drain & resync once
+        drain_serial(tr, 0.06)
+        c_hex = tr._command("C")
+        st_pre = bytes.fromhex(c_hex)
     unlock = tr.exchange(bytes((p.OP_UNLOCK,)) + key, expected_replies=1, timeout_clocks=256)
     if list(unlock) != [0x01]:
         return False, st_pre, b""
@@ -757,10 +797,18 @@ def bulk_erase_0x54(tr: SerialTransport) -> None:
     raise DebugError("0x54 erase timed out")
 
 
+def load_hex_image(img_path: Path, require_bootloader: bool) -> bytes:
+    sparse = parse_intel_hex(img_path.read_text())
+    if require_bootloader:
+        return full_image(sparse)
+    if any(addr >= p.CALIBRATION_PAGE for addr in sparse):
+        raise DebugError("image touches protected calibration page")
+    return bytes(sparse.get(addr, 0xFF) for addr in range(p.CALIBRATION_PAGE))
+
+
 def flash_target(tr: SerialTransport, client: AxdbgClient, target: str, fresh_erased: bool = False) -> tuple[str, float]:
     img_path = IMAGES[target]
-    sparse = parse_intel_hex(img_path.read_text())
-    full_bytes = full_image(sparse)
+    full_bytes = load_hex_image(img_path, require_bootloader=(target == "callisto"))
     pages = [pg for pg in range(0, len(full_bytes), p.FLASH_PAGE_SIZE)
              if full_bytes[pg:pg + p.FLASH_PAGE_SIZE] != b"\xFF" * p.FLASH_PAGE_SIZE]
     page_data = {pg: full_bytes[pg:pg + p.FLASH_PAGE_SIZE] for pg in pages}
@@ -773,7 +821,12 @@ def flash_target(tr: SerialTransport, client: AxdbgClient, target: str, fresh_er
     t_start = time.time()
     total_words = 0
     last_tone = -1
-    label = "Label (Callisto US 915)" if target == "callisto" else "Wireless Hub (Galileo)"
+    label = {
+        "callisto": "Label (Callisto US 915)",
+        "galileo": "Wireless Hub (Galileo 2.2\")",
+        "galileo-combo": "Hub+Flasher Combo (Galileo 2.2\")",
+        "unlocked": "Unlocked Screen Badge",
+    }.get(target, target)
 
     with state_lock:
         state["page_total"] = total
@@ -837,7 +890,8 @@ def run_job(tr: SerialTransport, mode: str) -> None:
     client = AxdbgClient(tr, timeout=10.0)
     is_bulk_label = mode == "bulk-callisto"
     is_bulk_unlock = mode == "bulk-unlock"
-    target = "callisto" if is_bulk_label else "galileo"
+    is_combo_hub = mode == "erase-and-flash-galileo-combo"
+    target = "callisto" if is_bulk_label else ("unlocked" if is_bulk_unlock else ("galileo-combo" if is_combo_hub else "galileo"))
     fresh_erased = False
     t0 = time.time()
     try:
@@ -853,31 +907,36 @@ def run_job(tr: SerialTransport, mode: str) -> None:
         if is_bulk_unlock:
             with state_lock:
                 state["page_cur"] = 1
-                state["page_total"] = 2
+                state["page_total"] = 8
                 state["headline"] = "Unlocking & Wiping Tag (0x54)…"
                 state["subline"] = "Erasing flash protection (~2 s) · Hold steady"
             bulk_erase_0x54(tr)
-            audio.progress_tone(12)
+            audio.progress_tone(6)
             tr.disconnect()
             time.sleep(0.05)
             unlocked2, _, _ = atomic_sync_and_unlock(tr, client)
+            badge_note = "verified unlocked"
+            if unlocked2 and IMAGES["unlocked"].is_file():
+                client.halt()
+                _, _ = flash_target(tr, client, "unlocked", fresh_erased=True)
+                badge_note = "UNLOCKED screen badge flashed (0xFF key)"
+            elif not unlocked2:
+                badge_note = "erased (pop battery once if needed)"
             audio.progress_tone(audio.N_STEPS - 1)
             dt = time.time() - t0
-            ver_txt = "verified unlocked!" if unlocked2 else "erased (pop battery once if needed)"
-            res = f"Unlocked & wiped in {dt:.1f}s ({ver_txt})"
+            res = f"Unlocked in {dt:.1f}s ({badge_note})"
             add_log(res)
             with state_lock:
                 state["unlock_count"] += 1
                 cnt = state["unlock_count"]
                 state["last_flash_s"] = round(dt, 1)
-                state["flash_history"].insert(0, {"ts": time.strftime("%H:%M:%S"), "kind": "Unlock", "dur": round(dt, 1), "note": ver_txt})
+                state["flash_history"].insert(0, {"ts": time.strftime("%H:%M:%S"), "kind": "Unlock", "dur": round(dt, 1), "note": badge_note})
                 del state["flash_history"][30:]
                 state["last_result"] = res
-                state["page_cur"] = 2
                 state["stage"] = "done"
                 state["wait_lift"] = True
-                state["headline"] = f"Tag #{cnt} Unlocked!"
-                state["subline"] = f"Lift jig & seat Tag #{cnt+1}"
+                state["headline"] = f"Tag #{cnt} Unlocked & Badged!"
+                state["subline"] = f"Screen shows UNLOCKED · Lift jig & seat Tag #{cnt+1}"
             chime("Hero")
             return
 
@@ -936,6 +995,7 @@ def run_job(tr: SerialTransport, mode: str) -> None:
             client.disconnect()
         except Exception:
             pass
+        drain_serial(tr, 0.04)
 
 
 def detect_flasher_port() -> str:
@@ -1242,10 +1302,13 @@ class Handler(BaseHTTPRequestHandler):
                         state["subline"] = "Seat jig until all 4 flash pins turn green (auto-unlocks stock tags)"
                     elif mode == "bulk-unlock":
                         state["headline"] = f"Ready to Unlock Tag #{state['unlock_count']+1}"
-                        state["subline"] = "Seat jig until all 4 flash pins turn green (~2 s 0x54 wipe)"
+                        state["subline"] = "Seat jig until all 4 flash pins turn green (~4 s 0x54 wipe + UNLOCKED screen badge)"
+                    elif mode == "erase-and-flash-galileo-combo":
+                        state["headline"] = "Ready to Flash Hub+Flasher Combo"
+                        state["subline"] = "Seat jig until all 4 flash pins turn green (draws HUB+FLASHER on screen)"
                     else:
                         state["headline"] = "Ready to Flash Wireless Hub"
-                        state["subline"] = "Seat jig until all 4 flash pins turn green (1 hub needed)"
+                        state["subline"] = "Seat jig until all 4 flash pins turn green (draws WIRELESS HUB on screen)"
             chime("Tink")
             add_log(f"Flash mode -> {mode}")
             return self.reply({"ok": True})

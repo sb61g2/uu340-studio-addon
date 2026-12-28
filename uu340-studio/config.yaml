@@ -1,5 +1,5 @@
 name: "UU340 Studio"
-version: "2.1.0"
+version: "2.1.1"
 slug: "uu340_studio"
 description: "Wireless Hub, Batch Label Designer & Optional Cloudflare Tunnel for compatible 2.2\" BWR AX8052 (UU340) e-paper tags"
 url: "https://github.com/sb61g2/uu340-studio-addon"
