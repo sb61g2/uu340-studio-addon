@@ -1,0 +1,1785 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UU340 Studio</title>
+<style>
+:root{
+  --bg:#0b1019;--card:#131b29;--card2:#1a2436;--border:#253247;--border2:#334563;
+  --text:#eef3fb;--muted:#8a9bb5;--dim:#60718c;
+  --green:#2dd48f;--green-bg:#0d2b22;--green-bd:#22664e;
+  --amber:#f4c150;--amber-bg:#292110;--amber-bd:#6b541d;
+  --blue:#58a6ff;--blue-bg:#10233a;--blue-bd:#2a5280;
+  --red:#f26d6d;--red-bg:#2e1418;--red-bd:#702a31;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+
+/* Top Header */
+header{display:flex;align-items:center;justify-content:space-between;padding:11px 20px;background:#0f1623;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:40}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16.5px;letter-spacing:-.2px}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+nav{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:12px;border:1px solid var(--border);flex-wrap:wrap}
+nav button{background:transparent;color:var(--muted);border:none;padding:8px 15px;border-radius:9px;font-size:13.5px;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+nav button:hover{color:var(--text)}
+nav button.active{background:var(--card2);color:#fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+nav button .nbadge{font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd);display:none}
+nav button .nbadge.show{display:inline-block}
+.pills{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.2px;padding:6px 12px;border-radius:999px;background:var(--card);border:1.5px solid var(--border);color:var(--muted);cursor:pointer;user-select:none}
+.pill i{width:8px;height:8px;border-radius:50%;background:#506078;display:inline-block}
+.pill.ok{color:#7ff0c1;border-color:var(--green);background:var(--green-bg)}
+.pill.ok i{background:var(--green);box-shadow:0 0 9px var(--green)}
+.pill.warn{color:var(--amber);border-color:var(--amber);background:var(--amber-bg)}
+.pill.warn i{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.pill.err{color:#ff9494;border-color:var(--red);background:var(--red-bg)}
+.pill.err i{background:var(--red);box-shadow:0 0 8px var(--red)}
+
+/* 3-Step High-Visibility Online/Offline Strip */
+.status-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:1240px;width:100%;margin:14px auto 0;padding:0 20px}
+.sbox{background:var(--card);border:1.5px solid var(--border);border-radius:13px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:.15s}
+.sbox.ok{border-color:var(--green);background:var(--green-bg)}
+.sbox.warn{border-color:var(--amber);background:var(--amber-bg)}
+.sbox.err{border-color:var(--red);background:var(--red-bg)}
+.sbox .slbl{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.sbox .sval{font-size:14.5px;font-weight:800;margin-top:2px;display:flex;align-items:center;gap:7px}
+.sbox .sval i{width:10px;height:10px;border-radius:50%;background:#506078;display:inline-block;flex-shrink:0}
+.sbox.ok .sval{color:#7ff0c1}.sbox.ok .sval i{background:var(--green);box-shadow:0 0 10px var(--green)}
+.sbox.warn .sval{color:var(--amber)}.sbox.warn .sval i{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.sbox.err .sval{color:#ff9494}.sbox.err .sval i{background:var(--red);box-shadow:0 0 8px var(--red)}
+.sbox .ssub{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.25}
+
+main{flex:1;display:flex;flex-direction:column}
+.tab{display:none;max-width:980px;width:100%;margin:18px auto;padding:0 20px 44px}
+.tab.wide{max-width:1240px}
+.tab.active{display:block}
+.tab.full{max-width:none;margin:0;padding:0;flex:1;display:none;flex-direction:column}
+.tab.full.active{display:flex}
+
+/* Shared Cards, Chips, Controls */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+.card-title{font-size:15px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}
+.headline{font-size:20px;font-weight:800;letter-spacing:-.3px;line-height:1.25}
+.subline{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.4}
+.status-chip{font-size:12px;font-weight:800;letter-spacing:.4px;padding:6px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.status-chip.ok{background:var(--green-bg);border-color:var(--green-bd);color:var(--green)}
+.status-chip.warn{background:var(--amber-bg);border-color:var(--amber-bd);color:var(--amber)}
+.status-chip.blue{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue)}
+.status-chip.err{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+
+.track{height:7px;background:#090d15;border-radius:999px;overflow:hidden;border:1px solid var(--border);margin-bottom:14px}
+.fill{height:100%;width:0%;background:linear-gradient(90deg,#1eb980,#3ef0aa);transition:width .2s ease}
+
+.btn{padding:10px 16px;border-radius:10px;border:1px solid var(--border2);background:var(--card2);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;transition:.14s;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.48;cursor:not-allowed}
+.btn-go{background:#18845a;border-color:var(--green)}
+.btn-stop{background:#7d2a2a;border-color:var(--red)}
+.btn-blue{background:#1d4d85;border-color:var(--blue)}
+.btn-amber{background:#5a4312;border-color:var(--amber);color:#ffe4a0}
+.btn-sm{padding:6px 11px;font-size:12px;border-radius:8px}
+.btn-xs{padding:4px 8px;font-size:11.5px;border-radius:7px}
+
+.seg{display:inline-flex;gap:3px;background:var(--bg);padding:4px;border-radius:10px;border:1px solid var(--border)}
+.seg button{padding:7px 12px;border:none;background:transparent;color:var(--muted);border-radius:7px;font-size:12.5px;font-weight:700;cursor:pointer;transition:.14s}
+.seg button.on{background:var(--card2);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+
+input[type=text],input[type=password],select,textarea{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:#fff;font-size:13px;font-weight:500;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
+.hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45}
+.toggle-lbl{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--text);font-weight:600;user-select:none}
+.toggle-lbl input{width:auto;margin:0;accent-color:var(--green);cursor:pointer}
+
+/* Live Graphical Pad Map */
+.live-wrap{display:grid;grid-template-columns:1.12fr 1fr;gap:14px;align-items:stretch;margin-bottom:14px}
+.pcb-box{background:#090d15;border:1px solid var(--border);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between}
+.pcb-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:11.5px;color:var(--muted)}
+.pcb-hdr b{color:var(--text)}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pin-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ptile{background:var(--bg);border:1.5px solid var(--border);border-radius:11px;padding:8px 10px;display:flex;align-items:center;gap:9px;transition:.14s}
+.ptile.ok{border-color:var(--green-bd);background:var(--green-bg)}
+.ptile.warn{border-color:var(--amber-bd);background:var(--amber-bg)}
+.ptile.dim{opacity:.55}
+.ptile .pdot{width:10px;height:10px;border-radius:50%;background:#32415c;flex-shrink:0}
+.ptile.ok .pdot{background:var(--green);box-shadow:0 0 9px var(--green)}
+.ptile.warn .pdot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.ptile .pinfo{min-width:0;flex:1}
+.ptile .plbl{font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:5px}
+.ptile .ptag{font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;background:var(--card2);color:var(--muted);text-transform:uppercase}
+.ptile.ok .ptag{background:#164a38;color:#7ff0c1}
+.ptile .pval{font-size:11px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.spad{transition:fill .15s,stroke .15s}
+.spad-off{fill:#232f44;stroke:#475a78;stroke-width:2}
+.spad-ok{fill:#146b48;stroke:#2dd48f;stroke-width:3;filter:drop-shadow(0 0 6px #2dd48f)}
+.spad-warn{fill:#5e4612;stroke:#f4c150;stroke-width:3;filter:drop-shadow(0 0 5px #f4c150)}
+.spad-unused{fill:#192130;stroke:#314059;stroke-width:1.5}
+
+.action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.extra-row{margin-top:10px;display:none}
+.extra-row.show{display:block}
+.upd-bar{display:none;background:var(--amber-bg);border:1.5px solid var(--amber-bd);border-radius:14px;padding:12px 16px;margin-bottom:14px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+details{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin-bottom:12px}
+details[open]{padding-bottom:16px}
+summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--text);user-select:none;display:flex;align-items:center;justify-content:space-between;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"▸";color:var(--muted);font-size:14px}
+details[open]>summary::after{transform:rotate(90deg)}
+.dbody{margin-top:12px}
+.info-box{background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:11px 14px;font-size:13px;line-height:1.6;color:var(--muted);margin-bottom:10px}
+.info-box b{color:var(--text)}
+.info-box a{color:var(--blue);font-weight:700;text-decoration:none}
+.form-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}
+.logbox{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,monospace;font-size:11.5px;color:#9eb2ce;max-height:190px;overflow:auto;white-space:pre-wrap}
+.w-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.w-tbl th{text-align:left;padding:7px 9px;background:#0f1623;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border)}
+.w-tbl td{padding:6px 9px;border-bottom:1px solid #1b2538;vertical-align:middle}
+.w-tbl tr.w-dim{opacity:.3}
+.w-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.w-role{display:inline-block;font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;text-transform:uppercase}
+.wr-hub{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
+.wr-fl{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bd)}
+.wr-sh{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
+.wire-dim{opacity:.14;transition:opacity .15s}
+.wire-on{opacity:1;transition:opacity .15s}
+
+/* ── TAB 2: BATCH LABELS STUDIO ──────────────────────────────────────── */
+.batch-grid{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+.epd-stage{background:#090d15;border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:12px}
+.epd-bezel{background:#e7e9ed;padding:10px 12px;border-radius:11px;box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 1px 0 #fff;display:inline-flex;flex-direction:column;align-items:center}
+.epd-bezel img{width:296px;height:145px;image-rendering:pixelated;border:1px solid #b8bec7;background:#fff;display:block}
+.epd-meta{font-size:11px;color:var(--muted);display:flex;gap:10px;align-items:center}
+
+.preset-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:12px}
+.pbtn{background:var(--bg);border:1.5px solid var(--border);border-radius:9px;padding:7px 9px;color:var(--text);font-size:12px;font-weight:700;cursor:pointer;text-align:left;transition:.12s}
+.pbtn:hover{border-color:var(--blue)}
+.pbtn.on{border-color:var(--green);background:var(--green-bg);color:#9bf5cf}
+
+.ctrl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.ctrl-lbl{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:3px;display:block}
+.chk-row{display:flex;flex-wrap:wrap;gap:10px 14px;margin:8px 0 12px}
+
+.saved-styles{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.schip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700}
+.schip button{background:none;border:none;color:var(--muted);cursor:pointer;padding:0;font-size:12px}
+.schip button:hover{color:var(--red)}
+
+/* Tap-to-Pair Banner */
+.pair-banner{display:none;background:linear-gradient(90deg,#0f2a20,#10253a);border:1.5px solid var(--green);border-radius:12px;padding:12px 15px;margin-bottom:12px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pair-banner.show{display:flex}
+
+/* Batch Table */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--bg)}
+table.btbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.btbl th{text-align:left;padding:8px 8px;background:#0f1623;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);white-space:nowrap}
+.btbl td{padding:6px 6px;border-bottom:1px solid #1b2538;vertical-align:middle}
+.btbl tr.sel{background:#12243b}
+.btbl tr:hover{background:#111c2d}
+.btbl input,.btbl select{padding:5px 7px;font-size:12px;border-radius:7px;background:#0d1420}
+.btbl .col-code{width:64px}
+.btbl .col-title{min-width:130px}
+.btbl .col-items{min-width:185px}
+.btbl .col-cab{width:102px}
+.btbl .col-ico{width:84px}
+.btbl .col-tag{width:128px}
+.btbl .col-st{width:92px}
+.btbl .col-act{width:82px;white-space:nowrap}
+
+.st-badge{display:inline-block;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:999px;white-space:nowrap}
+.st-none{background:#1b2536;color:var(--muted)}
+.st-ready{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
+.st-queued{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bd)}
+.st-ok{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
+.st-err{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+
+/* Contact Sheet Grid */
+.sheet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(226px,1fr));gap:10px;margin-top:10px}
+.sheet-card{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:9px;cursor:pointer;transition:.14s;display:flex;flex-direction:column;gap:6px}
+.sheet-card:hover{border-color:var(--blue)}
+.sheet-card.sel{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.sheet-card img{width:100%;height:auto;aspect-ratio:212/104;image-rendering:pixelated;border-radius:5px;border:1px solid #35445e;background:#fff}
+.sheet-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--muted)}
+
+/* Push Bar */
+.push-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding:12px 15px;background:#0e1726;border:1.5px solid var(--border2);border-radius:13px}
+.toast{display:none;margin-top:10px;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600}
+.toast.show{display:block}
+.toast.ok{background:var(--green-bg);border:1px solid var(--green-bd);color:#90f3c7}
+.toast.err{background:var(--red-bg);border:1px solid var(--red-bd);color:#ffaaaa}
+.toast.info{background:var(--blue-bg);border:1px solid var(--blue-bd);color:#a8d2ff}
+
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(4,8,15,.76);z-index:100;align-items:center;justify-content:center;padding:20px}
+.modal-bg.show{display:flex}
+.modal{background:var(--card);border:1.5px solid var(--border2);border-radius:16px;padding:20px;max-width:680px;width:100%;box-shadow:0 18px 48px rgba(0,0,0,.6)}
+
+/* ── TAB 3: BULK FLASH & UNLOCK ──────────────────────────────────────── */
+.modes4{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:14px}
+.mcard{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;transition:.15s;text-align:left;color:var(--text);position:relative}
+.mcard:hover{border-color:#445a80}
+.mcard.active{border-color:var(--green);background:var(--green-bg)}
+.mcard.unlock.active{border-color:var(--blue);background:var(--blue-bg)}
+.mcard.pause.active{border-color:var(--amber);background:var(--amber-bg)}
+.mcard .ico{font-size:21px;margin-bottom:5px;display:block}
+.mcard .t{font-size:14.5px;font-weight:800;margin-bottom:3px}
+.mcard .s{font-size:11.5px;color:var(--muted);line-height:1.35}
+.mcard .badge{position:absolute;top:10px;right:10px;background:var(--green);color:#062116;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;display:none}
+.mcard.unlock .badge{background:var(--blue);color:#07192d}
+.mcard .badge.show{display:inline-block}
+
+.steps-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.step-box{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px 11px;font-size:12px;color:var(--muted);line-height:1.35}
+.step-box b{color:var(--text);display:block;margin-bottom:2px;font-size:12px}
+
+.tiles4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{background:var(--bg);border:1.5px solid var(--border);border-radius:13px;padding:12px 10px;text-align:center;transition:.14s}
+.tile.ok{border-color:var(--green-bd);background:var(--green-bg)}
+.tile .dot{width:11px;height:11px;border-radius:50%;background:#32415c;margin:0 auto 7px}
+.tile.ok .dot{background:var(--green);box-shadow:0 0 10px var(--green)}
+.tile .lbl{font-size:13px;font-weight:800}
+.tile .val{font-size:12.5px;font-weight:700;color:var(--text);margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+.hist-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hchip{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-size:11.5px;color:var(--muted)}
+.hchip b{color:var(--green)}
+
+/* ── TAB 4: FLEET IFRAME ─────────────────────────────────────────────── */
+.lbl-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 18px;background:#0f1623;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted)}
+.lbl-bar a{color:var(--blue);text-decoration:none;font-weight:700}
+iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#fff}
+.empty-hub{margin:auto;text-align:center;padding:56px 24px;max-width:440px}
+.empty-hub h2{margin:10px 0 6px;font-size:20px}
+.empty-hub p{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.5}
+
+@media(max-width:960px){
+  .batch-grid{grid-template-columns:1fr}
+  .modes4,.steps-bar{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:740px){
+  .live-wrap,.tiles4,.form-grid,.status-strip,.modes4,.steps-bar{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><span class="dot"></span>UU340 Studio</div>
+  <nav>
+    <button id="t-hub" class="active" onclick="showTab('hub')">📡 Hub</button>
+    <button id="t-batch" onclick="showTab('batch')">📦 Batch Labels <span class="nbadge" id="nb-batch">0</span></button>
+    <button id="t-flash" onclick="showTab('flash')">⚡ Bulk Flash <span class="nbadge" id="nb-flash">0</span></button>
+    <button id="t-fleet" onclick="showTab('fleet')">🖼️ Fleet</button>
+  </nav>
+  <div class="pills">
+    <div class="pill ok" id="p-sound" onclick="toggleSound()" title="Toggle escalating progress tones & chimes">🔊 Sound On</div>
+    <div class="pill" id="p-xiao" onclick="showTab('hub')"><i></i><span id="p-xiao-t">XIAO</span></div>
+    <div class="pill" id="p-hub" onclick="showTab('hub')"><i></i><span id="p-hub-t">Hub</span></div>
+  </div>
+</header>
+
+<main>
+  <!-- 3-STEP HIGH-VISIBILITY ONLINE / OFFLINE CHAIN STRIP -->
+  <div class="status-strip" id="status-strip">
+    <div class="sbox" id="sb-xiao">
+      <div><div class="slbl">1 · XIAO ESP32-S3</div><div class="sval"><i></i><span id="sb-xiao-v">CHECKING…</span></div></div>
+      <div class="ssub" id="sb-xiao-s">USB</div>
+    </div>
+    <div class="sbox" id="sb-hub">
+      <div><div class="slbl">2 · Galileo Hub</div><div class="sval"><i></i><span id="sb-hub-v">OFFLINE</span></div></div>
+      <div class="ssub" id="sb-hub-s">No PONG</div>
+    </div>
+    <div class="sbox" id="sb-srv">
+      <div><div class="slbl">3 · ShelfKit Server</div><div class="sval"><i></i><span id="sb-srv-v">STOPPED</span></div></div>
+      <div class="ssub" id="sb-srv-s">0 tags</div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- TAB 1: HUB & HARDWARE                                              -->
+  <!-- ================================================================== -->
+  <section id="tab-hub" class="tab active">
+    <div id="xiao-upd-bar" class="upd-bar">
+      <div>
+        <div style="font-weight:700;font-size:14px;color:var(--amber)">⚡ XIAO Firmware Update Available (v1.2.0-93)</div>
+        <div style="font-size:12.5px;color:var(--muted)" id="xiao-upd-st">Adds live Hub contact &amp; PONG monitoring.</div>
+      </div>
+      <button id="btn-xiao-upd" class="btn btn-sm btn-amber" onclick="updateXiaoFw()">Update XIAO (~10 s)</button>
+    </div>
+
+    <div class="card">
+      <div class="hero-top">
+        <div>
+          <div class="headline" id="h-headline">Waiting for Galileo Hub</div>
+          <div class="subline" id="h-subline">Seat your Hub tag on the jig (B6 GND · A2 D5 · A3 D6)</div>
+        </div>
+        <div class="status-chip" id="h-chip">WAITING</div>
+      </div>
+      <div class="track"><div class="fill" id="h-fill"></div></div>
+
+      <div class="live-wrap">
+        <div class="pcb-box">
+          <div class="pcb-hdr">
+            <span><b>Live Pad Contact Map</b> · ← Ribbon Left</span>
+            <label class="toggle-lbl" title="Turn on only when all 8 pins (flasher + hub) are connected">
+              <input type="checkbox" id="chk-live8" onchange="toggleLive8(this.checked)">
+              8-Pin Live (Safe)
+            </label>
+          </div>
+          <svg viewBox="0 0 430 205" style="width:100%;display:block">
+            <rect x="6" y="6" width="418" height="193" rx="12" fill="#102b20" stroke="#22553f" stroke-width="2"/>
+            <rect x="150" y="16" width="54" height="173" rx="4" fill="#dce4f0"/>
+            <circle cx="177" cy="60" r="13" fill="#182334" stroke="#64748b" stroke-width="2"/>
+            <circle cx="177" cy="144" r="13" fill="#182334" stroke="#64748b" stroke-width="2"/>
+            <text x="16" y="24" fill="#77b89a" font-size="10" font-weight="700">A-SIDE (LEFT)</text>
+            <text x="414" y="24" fill="#77b89a" font-size="10" font-weight="700" text-anchor="end">B-SIDE (RIGHT)</text>
+
+            <circle cx="52" cy="54" r="13" class="spad spad-unused"/><text x="52" y="58" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">A1</text>
+            <circle id="svg-a2" cx="108" cy="54" r="16" class="spad spad-off"/><text x="108" y="57" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">A2</text><text x="108" y="80" fill="#8cc5ff" font-size="9" font-weight="700" text-anchor="middle">D5 RX</text>
+            <circle id="svg-a3" cx="52" cy="112" r="16" class="spad spad-off"/><text x="52" y="115" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">A3</text><text x="52" y="138" fill="#8df0c4" font-size="9" font-weight="700" text-anchor="middle">D6 TX</text>
+            <circle id="svg-a4" cx="108" cy="112" r="15" class="spad spad-off"/><text x="108" y="115" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">A4</text><text x="108" y="136" fill="#d9c675" font-size="8.5" font-weight="700" text-anchor="middle">D8 EN</text>
+            <circle id="svg-a5" cx="52" cy="168" r="15" class="spad spad-off"/><text x="52" y="171" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">A5</text><text x="52" y="191" fill="#e0a475" font-size="8.5" font-weight="700" text-anchor="middle">D7 RST</text>
+            <circle cx="108" cy="168" r="13" class="spad spad-unused"/><text x="108" y="172" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">A6</text>
+
+            <circle id="svg-b1" cx="262" cy="54" r="16" class="spad spad-off"/><text x="262" y="57" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">B1</text><text x="303" y="58" fill="#ff9d9d" font-size="9.5" font-weight="700">PWR</text>
+            <circle cx="262" cy="112" r="13" class="spad spad-unused"/><text x="262" y="116" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">B2</text>
+            <circle cx="318" cy="112" r="13" class="spad spad-unused"/><text x="318" y="116" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">B3</text>
+            <circle id="svg-b4" cx="262" cy="168" r="15" class="spad spad-off"/><text x="262" y="171" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">B4</text><text x="262" y="191" fill="#91d9b9" font-size="8.5" font-weight="700" text-anchor="middle">D9 DAT</text>
+            <circle id="svg-b5" cx="318" cy="168" r="15" class="spad spad-off"/><text x="318" y="171" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">B5</text><text x="318" y="191" fill="#9bc5f2" font-size="8.5" font-weight="700" text-anchor="middle">D10 CLK</text>
+            <circle id="svg-b6" cx="374" cy="168" r="16" class="spad spad-off"/><text x="374" y="171" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">B6</text><text x="374" y="191" fill="#cbd5e1" font-size="9" font-weight="800" text-anchor="middle">GND</text>
+          </svg>
+          <div class="legend">
+            <span><i style="background:var(--green)"></i>Verified GO</span>
+            <span><i style="background:var(--amber)"></i>Partial / Needs PONG</span>
+            <span><i style="background:#475a78"></i>Open / NO-GO</span>
+          </div>
+        </div>
+
+        <div class="pin-grid">
+          <div class="ptile" id="pt-a3"><div class="pdot"></div><div class="pinfo"><div class="plbl">A3 · HUB TX <span class="ptag">direct</span></div><div class="pval" id="pv-a3">D6: 0/10</div></div></div>
+          <div class="ptile" id="pt-a2"><div class="pdot"></div><div class="pinfo"><div class="plbl">A2 · HUB RX <span class="ptag">pong</span></div><div class="pval" id="pv-a2">D5: waiting</div></div></div>
+          <div class="ptile" id="pt-b6"><div class="pdot"></div><div class="pinfo"><div class="plbl">B6 · GND <span class="ptag">return</span></div><div class="pval" id="pv-b6">No closed loop</div></div></div>
+          <div class="ptile" id="pt-b1"><div class="pdot"></div><div class="pinfo"><div class="plbl">B1 / Batt <span class="ptag">power</span></div><div class="pval" id="pv-b1">Unconfirmed</div></div></div>
+          <div class="ptile" id="pt-a5"><div class="pdot"></div><div class="pinfo"><div class="plbl">A5 · RESET <span class="ptag">direct</span></div><div class="pval" id="pv-a5">Hi-Z</div></div></div>
+          <div class="ptile" id="pt-a4"><div class="pdot"></div><div class="pinfo"><div class="plbl">A4 · ENABLE <span class="ptag">direct</span></div><div class="pval" id="pv-a4">Hi-Z</div></div></div>
+          <div class="ptile" id="pt-b4"><div class="pdot"></div><div class="pinfo"><div class="plbl">B4 · DATA <span class="ptag">direct</span></div><div class="pval" id="pv-b4">Hi-Z</div></div></div>
+          <div class="ptile" id="pt-b5"><div class="pdot"></div><div class="pinfo"><div class="plbl">B5 · CLOCK <span class="ptag">direct</span></div><div class="pval" id="pv-b5">Hi-Z</div></div></div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <div class="seg">
+          <button id="cm-wired" class="on" onclick="setConnMode('wired')">🔌 USB</button>
+          <button id="cm-wifi" onclick="setConnMode('wifi')">📶 Wi-Fi</button>
+          <button id="cm-dedicated" onclick="setConnMode('dedicated')">Other USB</button>
+        </div>
+        <button class="btn btn-go" id="btn-hub" style="flex:1;min-width:200px" onclick="toggleHub()">▶ Start Hub (US 915 MHz)</button>
+        <button class="btn btn-sm" id="btn-reengage" style="display:none" onclick="reengageBridge()" title="Re-send U 115200 + US 915 MHz if Hub dropped out of bridge mode">🔄 Re-engage Bridge</button>
+        <button class="btn btn-blue" id="btn-open-batch" style="display:none" onclick="showTab('batch')">📦 Batch Labels →</button>
+      </div>
+
+      <div id="box-wifi" class="extra-row">
+        <input type="text" id="wifi-host" value="uu340.local" placeholder="uu340.local or XIAO IP (e.g. 192.168.1.50)">
+        <div class="hint">Connects wirelessly over TCP <b>:3400</b> (unplug XIAO from Mac and power from any USB-C charger).</div>
+      </div>
+      <div id="box-dedicated" class="extra-row"><select id="hub-port"></select></div>
+      <div class="hint">Tip: Your Hub tag works 100% headlessly even with a cracked screen — it never needs its own display to push images to all your toolbox labels. Keep <b>8-Pin Live</b> unchecked when only the 3 Hub wires are attached.</div>
+    </div>
+
+    <details>
+      <summary>🗺️ Full 8-Wire Combo XIAO ↔ UU340 Wiring Guide</summary>
+      <div class="dbody">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <div class="seg">
+            <button id="wf-all" class="on" onclick="setWireFilter('all')">⚡ All 8 Combo Wires</button>
+            <button id="wf-hub" onclick="setWireFilter('hub')">📡 Hub Only (4)</button>
+            <button id="wf-flash" onclick="setWireFilter('flash')">🏷️ Flasher Only (5)</button>
+          </div>
+          <span class="hint" style="margin:0">Display ribbon <b>LEFT</b> · Component side facing you · Long rim toward you</span>
+        </div>
+
+        <svg viewBox="0 0 900 320" style="width:100%;background:#090d15;border-radius:12px;border:1px solid var(--border)">
+          <!-- XIAO ESP32-S3 -->
+          <rect x="26" y="34" width="168" height="248" rx="14" fill="#182235" stroke="#3c5070" stroke-width="2"/>
+          <rect x="79" y="22" width="62" height="24" rx="5" fill="#7d8ea8"/>
+          <text x="110" y="38" fill="#0b111c" font-size="11" font-weight="800" text-anchor="middle">USB-C</text>
+          <text x="110" y="152" fill="#9fb2cc" font-size="12.5" font-weight="800" text-anchor="middle">XIAO S3</text>
+          <text x="110" y="168" fill="#6f84a3" font-size="10" text-anchor="middle">Top view</text>
+
+          <!-- Left Header D0-D6 -->
+          <g font-size="10.5" font-weight="700">
+            <circle cx="44" cy="64" r="4.5" fill="#32425c"/><text x="55" y="68" fill="#5e7290">D0</text>
+            <circle cx="44" cy="94" r="4.5" fill="#32425c"/><text x="55" y="98" fill="#5e7290">D1</text>
+            <circle cx="44" cy="124" r="4.5" fill="#32425c"/><text x="55" y="128" fill="#5e7290">D2</text>
+            <circle cx="44" cy="154" r="4.5" fill="#32425c"/><text x="55" y="158" fill="#5e7290">D3</text>
+            <circle cx="44" cy="184" r="4.5" fill="#32425c"/><text x="55" y="188" fill="#5e7290">D4</text>
+            <g class="wg-hub wire-on">
+              <circle cx="44" cy="218" r="7" fill="#58a6ff" stroke="#fff" stroke-width="1.5"/><text x="57" y="222" fill="#58a6ff">D5 (G6)</text>
+              <circle cx="44" cy="252" r="7" fill="#2dd48f" stroke="#fff" stroke-width="1.5"/><text x="57" y="256" fill="#2dd48f">D6 (G43)</text>
+            </g>
+          </g>
+
+          <!-- Right Header 5V, GND, 3V3, D10..D7 -->
+          <g font-size="10.5" font-weight="700" text-anchor="end">
+            <circle cx="176" cy="64" r="4.5" fill="#32425c"/><text x="164" y="68" fill="#5e7290">5V</text>
+            <g class="wg-shared wire-on">
+              <circle cx="176" cy="94" r="7" fill="#cbd5e1" stroke="#fff" stroke-width="1.5"/><text x="163" y="98" fill="#e2e8f0">GND</text>
+            </g>
+            <g class="wg-hub wire-on">
+              <circle cx="176" cy="124" r="7" fill="#ef5350" stroke="#fff" stroke-width="1.5"/><text x="163" y="128" fill="#ff7a7a">3V3</text>
+            </g>
+            <g class="wg-flash wire-on">
+              <circle cx="176" cy="156" r="7" fill="#60a5fa" stroke="#fff" stroke-width="1.5"/><text x="163" y="160" fill="#93c5fd">D10 (G9)</text>
+              <circle cx="176" cy="188" r="7" fill="#34d399" stroke="#fff" stroke-width="1.5"/><text x="163" y="192" fill="#6ee7b7">D9 (G8)</text>
+              <circle cx="176" cy="220" r="7" fill="#facc15" stroke="#fff" stroke-width="1.5"/><text x="163" y="224" fill="#fde047">D8 (G7)</text>
+              <circle cx="176" cy="252" r="7" fill="#fb923c" stroke="#fff" stroke-width="1.5"/><text x="163" y="256" fill="#fdba74">D7 (G44)</text>
+            </g>
+          </g>
+
+          <!-- Routed Wire Paths -->
+          <g fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Shared GND: XIAO GND -> B6 -->
+            <path class="wg-shared wire-on" d="M183 94 L416 94 L416 286 L824 286 L824 240" stroke="#cbd5e1" stroke-dasharray="7 4"/>
+            <!-- Hub Wires -->
+            <g class="wg-hub wire-on">
+              <!-- 3V3 -> B1 -->
+              <path d="M183 124 L676 124 L676 96 L700 96" stroke="#ef5350"/>
+              <!-- D5 -> A2 -->
+              <path d="M37 218 L10 218 L10 14 L548 14 L548 80" stroke="#58a6ff"/>
+              <!-- D6 -> A3 -->
+              <path d="M37 252 L16 252 L16 306 L440 306 L440 160 L476 160" stroke="#2dd48f"/>
+            </g>
+            <!-- Flasher Wires -->
+            <g class="wg-flash wire-on">
+              <!-- D10 CLK -> B5 -->
+              <path d="M183 156 L422 156 L422 276 L768 276 L768 240" stroke="#60a5fa"/>
+              <!-- D9 DAT -> B4 -->
+              <path d="M183 188 L428 188 L428 266 L712 266 L712 240" stroke="#34d399"/>
+              <!-- D8 EN -> A4 -->
+              <path d="M183 220 L434 220 L434 176 L548 176 L548 174" stroke="#facc15"/>
+              <!-- D7 RST -> A5 -->
+              <path d="M183 252 L446 252 L446 224 L476 224" stroke="#fb923c"/>
+            </g>
+          </g>
+
+          <!-- Center Callout Pills -->
+          <g font-size="10.5" font-weight="700">
+            <g class="wg-hub wire-on">
+              <rect x="218" y="34" width="182" height="22" rx="6" fill="#142942" stroke="#58a6ff"/><text x="309" y="49" fill="#a6d1ff" text-anchor="middle">D5 Blue ➔ A2 (Hub RX)</text>
+              <rect x="218" y="61" width="182" height="22" rx="6" fill="#103326" stroke="#2dd48f"/><text x="309" y="76" fill="#8df0c4" text-anchor="middle">D6 Green ➔ A3 (Hub TX)</text>
+              <rect x="218" y="114" width="182" height="22" rx="6" fill="#3a171a" stroke="#ef5350"/><text x="309" y="129" fill="#ff9d9d" text-anchor="middle">3V3 Red ➔ B1 (Hub +3.3V)</text>
+            </g>
+            <g class="wg-shared wire-on">
+              <rect x="218" y="87" width="182" height="22" rx="6" fill="#1e2636" stroke="#cbd5e1"/><text x="309" y="102" fill="#f1f5f9" text-anchor="middle">GND Black ➔ B6 (Shared -)</text>
+            </g>
+            <g class="wg-flash wire-on">
+              <rect x="218" y="146" width="182" height="22" rx="6" fill="#142944" stroke="#60a5fa"/><text x="309" y="161" fill="#bfdbfe" text-anchor="middle">D10 Blue ➔ B5 (Flash CLK)</text>
+              <rect x="218" y="178" width="182" height="22" rx="6" fill="#0f2e24" stroke="#34d399"/><text x="309" y="193" fill="#a7f3d0" text-anchor="middle">D9 Green ➔ B4 (Flash DAT)</text>
+              <rect x="218" y="210" width="182" height="22" rx="6" fill="#2e270d" stroke="#facc15"/><text x="309" y="225" fill="#fef08a" text-anchor="middle">D8 Yellow ➔ A4 (DBG_EN)</text>
+              <rect x="218" y="242" width="182" height="22" rx="6" fill="#331f10" stroke="#fb923c"/><text x="309" y="257" fill="#fed7aa" text-anchor="middle">D7 Orange ➔ A5 (RESET_N)</text>
+            </g>
+          </g>
+
+          <!-- UU340 PCB -->
+          <rect x="454" y="42" width="424" height="214" rx="14" fill="#143a29" stroke="#2dd48f" stroke-width="2"/>
+          <text x="468" y="62" fill="#9de8c4" font-size="11" font-weight="800">← Display Ribbon Left</text>
+          <text x="864" y="62" fill="#8ba79c" font-size="10.5" font-weight="700" text-anchor="end">UU340 PCB · Component Side</text>
+          <rect x="594" y="56" width="58" height="190" rx="4" fill="#e2e8f0"/>
+          <circle cx="623" cy="102" r="14" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+          <circle cx="623" cy="196" r="14" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+
+          <!-- A-Side Pads -->
+          <circle cx="492" cy="96" r="13" fill="#3a4035" stroke="#626b5c" stroke-width="1.5"/><text x="492" y="100" fill="#8d9985" font-size="10" font-weight="700" text-anchor="middle">A1</text>
+          <g class="wg-hub wire-on">
+            <circle cx="548" cy="96" r="16" fill="#1d4d85" stroke="#58a6ff" stroke-width="3"/><text x="548" y="100" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">A2</text>
+            <text x="548" y="122" fill="#8cc5ff" font-size="9" font-weight="700" text-anchor="middle">D5 RX</text>
+            <circle cx="492" cy="160" r="16" fill="#146346" stroke="#2dd48f" stroke-width="3"/><text x="492" y="164" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">A3</text>
+            <text x="492" y="186" fill="#8df0c4" font-size="9" font-weight="700" text-anchor="middle">D6 TX</text>
+          </g>
+          <g class="wg-flash wire-on">
+            <circle cx="548" cy="160" r="15" fill="#6b5812" stroke="#facc15" stroke-width="3"/><text x="548" y="164" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">A4</text>
+            <text x="548" y="186" fill="#fde047" font-size="9" font-weight="700" text-anchor="middle">D8 EN</text>
+            <circle cx="492" cy="224" r="15" fill="#7c3a14" stroke="#fb923c" stroke-width="3"/><text x="492" y="228" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">A5</text>
+            <text x="492" y="249" fill="#fdba74" font-size="9" font-weight="700" text-anchor="middle">D7 RST</text>
+          </g>
+          <circle cx="548" cy="224" r="13" fill="#3a4035" stroke="#626b5c" stroke-width="1.5"/><text x="548" y="228" fill="#8d9985" font-size="10" font-weight="700" text-anchor="middle">A6</text>
+
+          <!-- B-Side Pads -->
+          <g class="wg-hub wire-on">
+            <circle cx="712" cy="96" r="16" fill="#852222" stroke="#ef5350" stroke-width="3"/><text x="712" y="100" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">B1</text>
+            <text x="752" y="100" fill="#ff9d9d" font-size="10" font-weight="800">+3V3</text>
+          </g>
+          <circle cx="712" cy="160" r="13" fill="#3a4035" stroke="#626b5c" stroke-width="1.5"/><text x="712" y="164" fill="#8d9985" font-size="10" font-weight="700" text-anchor="middle">B2</text>
+          <circle cx="768" cy="160" r="13" fill="#3a4035" stroke="#626b5c" stroke-width="1.5"/><text x="768" y="164" fill="#8d9985" font-size="10" font-weight="700" text-anchor="middle">B3</text>
+          <g class="wg-flash wire-on">
+            <circle cx="712" cy="224" r="15" fill="#146346" stroke="#34d399" stroke-width="3"/><text x="712" y="228" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">B4</text>
+            <text x="712" y="249" fill="#6ee7b7" font-size="9" font-weight="700" text-anchor="middle">D9 DAT</text>
+            <circle cx="768" cy="224" r="15" fill="#1d4d85" stroke="#60a5fa" stroke-width="3"/><text x="768" y="228" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">B5</text>
+            <text x="768" y="249" fill="#93c5fd" font-size="9" font-weight="700" text-anchor="middle">D10 CLK</text>
+          </g>
+          <g class="wg-shared wire-on">
+            <circle cx="824" cy="224" r="16" fill="#334155" stroke="#cbd5e1" stroke-width="3"/><text x="824" y="228" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">B6</text>
+            <text x="824" y="249" fill="#e2e8f0" font-size="9" font-weight="800" text-anchor="middle">GND</text>
+          </g>
+        </svg>
+
+        <!-- Complete 8-Wire Combo Reference Table -->
+        <table class="w-tbl" id="wire-tbl">
+          <thead>
+            <tr>
+              <th>Role</th><th>XIAO Pin</th><th>Header Pos</th><th>GPIO</th><th>Wire</th><th>UU340 Pad</th><th>Function &amp; Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-role="shared"><td><span class="w-role wr-sh">Shared</span></td><td><b>GND</b></td><td>Right · Pin 2</td><td>—</td><td><span class="w-dot" style="background:#cbd5e1"></span>Black</td><td><b>B6</b></td><td>Common Ground (required for both Hub &amp; Flasher)</td></tr>
+            <tr data-role="hub"><td><span class="w-role wr-hub">Hub</span></td><td><b>3V3</b></td><td>Right · Pin 3</td><td>—</td><td><span class="w-dot" style="background:#ef5350"></span>Red</td><td><b>B1</b></td><td>+3.3V Hub power — <b>remove coin cells if connected!</b></td></tr>
+            <tr data-role="hub"><td><span class="w-role wr-hub">Hub</span></td><td><b>D5</b></td><td>Left · Pin 6</td><td>GPIO6</td><td><span class="w-dot" style="background:#58a6ff"></span>Blue</td><td><b>A2</b></td><td>Hub UART RX (<code>PB5</code> — XIAO sends to Hub)</td></tr>
+            <tr data-role="hub"><td><span class="w-role wr-hub">Hub</span></td><td><b>D6</b></td><td>Left · Pin 7</td><td>GPIO43</td><td><span class="w-dot" style="background:#2dd48f"></span>Green</td><td><b>A3</b></td><td>Hub UART TX (<code>PB4</code> — Hub sends to XIAO)</td></tr>
+            <tr data-role="flash"><td><span class="w-role wr-fl">Flasher</span></td><td><b>D7</b></td><td>Right · Pin 7</td><td>GPIO44</td><td><span class="w-dot" style="background:#fb923c"></span>Orange</td><td><b>A5</b></td><td><code>RESET_N</code> (active-low chip reset)</td></tr>
+            <tr data-role="flash"><td><span class="w-role wr-fl">Flasher</span></td><td><b>D8</b></td><td>Right · Pin 6</td><td>GPIO7</td><td><span class="w-dot" style="background:#facc15"></span>Yellow</td><td><b>A4</b></td><td><code>DBG_EN</code> (AXSDB debug enable)</td></tr>
+            <tr data-role="flash"><td><span class="w-role wr-fl">Flasher</span></td><td><b>D9</b></td><td>Right · Pin 5</td><td>GPIO8</td><td><span class="w-dot" style="background:#34d399"></span>Green</td><td><b>B4</b></td><td><code>DBG_DATA</code> (AXSDB bidirectional data)</td></tr>
+            <tr data-role="flash"><td><span class="w-role wr-fl">Flasher</span></td><td><b>D10</b></td><td>Right · Pin 4</td><td>GPIO9</td><td><span class="w-dot" style="background:#60a5fa"></span>Blue</td><td><b>B5</b></td><td><code>DBG_CLK</code> (AXSDB debug clock)</td></tr>
+          </tbody>
+        </table>
+        <div class="hint"><b>Power rule:</b> Use <b>either</b> CR2450 coin cell(s) (with Red <code>3V3</code> unplugged) <b>or</b> XIAO <code>3V3 → B1</code> / 3.0 V bench supply (with coin cells removed) — never both at once. All 8 wires can stay permanently plugged into the XIAO simultaneously without conflicts.</div>
+      </div>
+    </details>
+
+    <details>
+      <summary>📱 Phone Standalone &amp; Home Wi-Fi</summary>
+      <div class="dbody">
+        <div class="info-box">
+          Home Wi-Fi: <b id="wi-sta">Not connected</b> · <a href="http://uu340.local/" target="_blank">http://uu340.local/ ↗</a><br>
+          Direct Hotspot: <b>UU340-Hub</b> · Password: <b>uu340hub</b> · <a href="http://192.168.4.1/" target="_blank">192.168.4.1 ↗</a>
+        </div>
+        <div class="form-grid">
+          <input type="text" id="set-ssid" placeholder="Home Wi-Fi Name (SSID)">
+          <input type="password" id="set-pass" placeholder="Wi-Fi Password">
+          <button class="btn btn-sm" onclick="saveXiaoWifi()">💾 Save</button>
+        </div>
+        <div class="hint" id="wifi-msg">Save your home Wi-Fi to run labels from your phone or wirelessly from your Mac.</div>
+      </div>
+    </details>
+
+    <details>
+      <summary>📋 Activity Log &amp; Spare Bridge Flasher</summary>
+      <div class="dbody">
+        <div class="logbox" id="logbox">Waiting for activity…</div>
+        <details style="margin-top:12px;margin-bottom:0;background:var(--bg)">
+          <summary style="font-size:12.5px;color:var(--muted)">Flash a Spare Dedicated Bridge</summary>
+          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:10px">
+            <select id="bridge-port"></select>
+            <select id="bridge-board">
+              <option value="esp32:esp32:XIAO_ESP32S3">XIAO ESP32-S3</option>
+              <option value="esp32:esp32:XIAO_ESP32C6">XIAO ESP32-C6</option>
+            </select>
+            <button class="btn btn-sm" id="btn-bridge" onclick="flashBridge()">⚡ Flash</button>
+          </div>
+          <div class="hint" id="bridge-st"></div>
+        </details>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================================================================== -->
+  <!-- TAB 2: BATCH LABELS (TOOLBOX & DRAWER INVENTORY STUDIO)            -->
+  <!-- ================================================================== -->
+  <section id="tab-batch" class="tab wide">
+    <div class="batch-grid">
+      <!-- LEFT COLUMN: LIVE E-PAPER PREVIEW + CUSTOM STYLE DESIGNER -->
+      <div class="card" style="position:sticky;top:72px">
+        <div class="card-title">
+          <span>🎨 Label Style</span>
+          <span class="hint" style="margin:0">2.2" BWR · 212×104</span>
+        </div>
+
+        <div class="epd-stage">
+          <div class="epd-bezel">
+            <img id="live-epd" alt="Live 2.2 inch BWR preview" src="">
+          </div>
+          <div class="epd-meta">
+            <span id="prev-lbl">Row 1 preview</span> · <span>1-bit crisp glass</span>
+          </div>
+        </div>
+
+        <span class="ctrl-lbl">Quick Style Presets</span>
+        <div class="preset-grid" id="preset-grid"></div>
+
+        <div class="ctrl-grid">
+          <div>
+            <label class="ctrl-lbl">Layout</label>
+            <select id="st-layout" onchange="onStyleChange()">
+              <option value="banner">Banner + List</option>
+              <option value="split">Split Drawer Badge</option>
+              <option value="bold">Big Bold Title</option>
+              <option value="compact">Compact Dense List</option>
+              <option value="hazard">Hazard Stripe</option>
+            </select>
+          </div>
+          <div>
+            <label class="ctrl-lbl">Header Color</label>
+            <select id="st-hdr" onchange="onStyleChange()">
+              <option value="red">Red Banner</option>
+              <option value="black">Black Banner</option>
+              <option value="white">White (Outlined)</option>
+            </select>
+          </div>
+          <div>
+            <label class="ctrl-lbl">Accent / Bullets</label>
+            <select id="st-acc" onchange="onStyleChange()">
+              <option value="red">Red</option>
+              <option value="black">Black</option>
+            </select>
+          </div>
+          <div>
+            <label class="ctrl-lbl">Border</label>
+            <select id="st-border" onchange="onStyleChange()">
+              <option value="thick">Thick (2 px)</option>
+              <option value="thin">Thin (1 px)</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div>
+            <label class="ctrl-lbl">Text Size</label>
+            <select id="st-font" onchange="onStyleChange()">
+              <option value="normal">Normal</option>
+              <option value="large">Large</option>
+              <option value="compact">Compact</option>
+            </select>
+          </div>
+          <div>
+            <label class="ctrl-lbl">Inventory Columns</label>
+            <select id="st-cols" onchange="onStyleChange()">
+              <option value="auto">Auto (1 or 2)</option>
+              <option value="1">1 Column</option>
+              <option value="2">2 Columns</option>
+            </select>
+          </div>
+          <div style="grid-column:span 2">
+            <label class="ctrl-lbl">Default Icon (per-row icon overrides)</label>
+            <select id="st-icon" onchange="onStyleChange()">
+              <option value="none">None</option>
+              <option value="wrench">🔧 Wrench / Sockets</option>
+              <option value="bolt">🔩 Bolt / Fasteners</option>
+              <option value="gear">⚙️ Gear / Mechanics</option>
+              <option value="electric">⚡ Electrical / Wire</option>
+              <option value="battery">🔋 Batteries / Power</option>
+              <option value="measure">📏 Measuring / Layout</option>
+              <option value="cut">✂️ Pliers / Cutters</option>
+              <option value="box">📦 Parts / Bins</option>
+              <option value="hazard">⚠️ Hazard / Caution</option>
+              <option value="star">★ Favorites / Priority</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="chk-row">
+          <label class="toggle-lbl"><input type="checkbox" id="st-code" onchange="onStyleChange()">Drawer Code</label>
+          <label class="toggle-lbl"><input type="checkbox" id="st-cab" onchange="onStyleChange()">Cabinet Footer</label>
+          <label class="toggle-lbl"><input type="checkbox" id="st-tid" onchange="onStyleChange()">Tag ID</label>
+          <label class="toggle-lbl"><input type="checkbox" id="st-upper" onchange="onStyleChange()">ALL CAPS</label>
+          <label class="toggle-lbl"><input type="checkbox" id="st-flip" onchange="onStyleChange()">Flip 180°</label>
+        </div>
+
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="text" id="save-style-name" placeholder="Save custom style name…">
+          <button class="btn btn-sm" onclick="saveCustomStyle()">💾 Save</button>
+        </div>
+        <div class="saved-styles" id="saved-styles"></div>
+      </div>
+
+      <!-- RIGHT COLUMN: BULK INVENTORY LIST, TAP-TO-PAIR, CONTACT SHEET, BATCH PUSH -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>📦 Toolbox &amp; Drawer Inventory (<span id="batch-count">0</span> labels)</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btn-sm btn-blue" onclick="addBatchRow()">＋ Add Drawer</button>
+              <button class="btn btn-sm" onclick="openPasteModal()">📋 Bulk Paste / CSV</button>
+              <button class="btn btn-sm" onclick="loadSampleToolbox()">🧰 8-Drawer Sample</button>
+              <button class="btn btn-sm" id="btn-pair" onclick="toggleTapToPair()" title="Tap NFC or insert battery on a tag to auto-assign it to the highlighted row!">📲 Tap-to-Pair</button>
+              <button class="btn btn-sm" onclick="autoAssignTags()" title="Assign discovered ShelfKit tags to unassigned rows">⚡ Auto-Assign</button>
+              <a class="btn btn-sm" href="api/batch/export.csv" style="text-decoration:none">⬇️ CSV</a>
+            </div>
+          </div>
+
+          <!-- Tap-to-Pair Live Wizard Banner -->
+          <div class="pair-banner" id="pair-banner">
+            <div>
+              <div style="font-weight:800;font-size:13.5px;color:#7ff0c1">📲 Tap-to-Pair Active — Listening for Next Tag Check-In…</div>
+              <div style="font-size:12px;color:var(--muted)" id="pair-target-txt">Insert a coin cell or tap your iPhone NFC on a tag to bind it to Row #1 and auto-queue its label!</div>
+            </div>
+            <button class="btn btn-sm btn-stop" onclick="toggleTapToPair()">Stop Pairing</button>
+          </div>
+
+          <div class="tbl-wrap">
+            <table class="btbl">
+              <thead>
+                <tr>
+                  <th class="col-code">Code</th>
+                  <th class="col-title">Drawer Title</th>
+                  <th class="col-items">Inventory (comma-separated)</th>
+                  <th class="col-cab">Cabinet</th>
+                  <th class="col-ico">Icon</th>
+                  <th class="col-tag">Tag ID</th>
+                  <th class="col-st">Status</th>
+                  <th class="col-act"></th>
+                </tr>
+              </thead>
+              <tbody id="batch-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="push-bar">
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+              <label class="toggle-lbl"><input type="checkbox" id="chk-sync-alias" checked>Sync drawer names &amp; contents to ShelfKit Fleet</label>
+              <span class="hint" style="margin:0" id="fleet-count-hint">0 discovered tags</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-sm" onclick="clearAllRows()" title="Clear table">🗑️ Clear</button>
+              <button class="btn btn-go" id="btn-push-all" onclick="pushAllBatch()">🚀 Push All Assigned Wirelessly</button>
+            </div>
+          </div>
+          <div class="toast" id="batch-toast"></div>
+        </div>
+
+        <!-- LIVE VISUAL CONTACT SHEET OF ALL LABELS -->
+        <div class="card">
+          <div class="card-title">
+            <span>👁️ Batch Contact Sheet Preview (All Labels in Your Style)</span>
+            <button class="btn btn-sm" onclick="renderContactSheet()">🔄 Refresh Previews</button>
+          </div>
+          <div class="sheet-grid" id="sheet-grid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <!-- TAB 3: BULK FLASH & UNLOCK                                         -->
+  <!-- ================================================================== -->
+  <section id="tab-flash" class="tab">
+    <div class="modes4">
+      <button class="mcard" id="m-bulk" onclick="setMode('bulk-callisto')">
+        <span class="badge" id="bulk-badge">0</span>
+        <span class="ico">🏷️</span>
+        <div class="t">Bulk Flash Labels</div>
+        <div class="s">Auto-unlocks stock tags + flashes Callisto US 915 · Seat tag after tag!</div>
+      </button>
+      <button class="mcard unlock" id="m-unlock" onclick="setMode('bulk-unlock')">
+        <span class="badge" id="unlock-badge">0</span>
+        <span class="ico">🔓</span>
+        <div class="t">Bulk Unlock Only</div>
+        <div class="s">Fast ~2 s <code>0x54</code> unlock &amp; wipe for stacks of factory-locked tags</div>
+      </button>
+      <button class="mcard" id="m-hub" onclick="setMode('erase-and-flash-galileo')">
+        <span class="ico">📡</span>
+        <div class="t">Flash Hub Tag</div>
+        <div class="s">One-time Galileo 915 MHz wireless hub (auto-disarms after 1)</div>
+      </button>
+      <button class="mcard pause" id="m-idle" onclick="setMode('idle')">
+        <span class="ico">🛡️</span>
+        <div class="t">Safe Standby</div>
+        <div class="s">Flashing disarmed · Safe when resting in the 8-pin combo jig</div>
+      </button>
+    </div>
+
+    <div class="steps-bar">
+      <div class="step-box"><b>1 · Pick Mode Above</b>Choose Bulk Flash Labels (or Unlock Only).</div>
+      <div class="step-box"><b>2 · Seat Jig on Tag</b>Watch all 4 tiles turn green (auto-starts!).</div>
+      <div class="step-box"><b>3 · Hear Rising Tone</b>Pitch climbs 0% → 100% while you hold steady.</div>
+      <div class="step-box"><b>4 · Hero Chime = Lift!</b>Swap to next tag; <code>Tink</code> means ready again.</div>
+    </div>
+
+    <div class="card">
+      <div class="hero-top">
+        <div>
+          <div class="headline" id="headline">Safe Standby</div>
+          <div class="subline" id="subline">Pick a mode above to arm flashing</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-xs" onclick="resetBulkCounters()" title="Reset session counters">Reset Count</button>
+          <div class="status-chip" id="pct">STANDBY</div>
+        </div>
+      </div>
+      <div class="track"><div class="fill" id="fill"></div></div>
+
+      <div class="tiles4">
+        <div class="tile" id="pin7"><div class="dot"></div><div class="lbl">RESET</div><div class="val" id="mv7">—</div><div class="sub">Orange · A5</div></div>
+        <div class="tile" id="pin8"><div class="dot"></div><div class="lbl">ENABLE</div><div class="val" id="mv8">—</div><div class="sub">Yellow · A4</div></div>
+        <div class="tile" id="pin9"><div class="dot"></div><div class="lbl">DATA</div><div class="val" id="mv9">—</div><div class="sub">Green · B4</div></div>
+        <div class="tile" id="pin10"><div class="dot"></div><div class="lbl">CLOCK</div><div class="val" id="mv10">—</div><div class="sub">Blue · B5</div></div>
+      </div>
+
+      <div class="hist-list" id="flash-hist"></div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <!-- TAB 4: EMBEDDED SHELKFKT FLEET                                     -->
+  <!-- ================================================================== -->
+  <section id="tab-fleet" class="tab full">
+    <div id="labels-off" class="empty-hub">
+      <div style="font-size:44px">🖼️</div>
+      <h2>Wireless Hub is Off</h2>
+      <p>Start the hub on US 915 MHz to view live tag telemetry, battery voltage charts, NFC links, and OTA updates.</p>
+      <button class="btn btn-go" style="min-width:220px" onclick="startHubQuick()">▶ Start Hub (US 915 MHz)</button>
+    </div>
+    <div id="labels-on" style="display:none;flex:1;flex-direction:column">
+      <div class="lbl-bar">
+        <span id="lbl-mode-txt">ShelfKit Fleet · US 915 MHz</span>
+        <div style="display:flex;gap:12px;align-items:center">
+          <a id="open-ext" href="http://127.0.0.1:8765/" target="_blank">Open Full Screen ↗</a>
+          <button class="btn btn-xs" onclick="reengageBridge()">🔄 Re-engage Bridge</button>
+          <button class="btn btn-xs btn-stop" onclick="toggleHub()">■ Stop Hub</button>
+        </div>
+      </div>
+      <iframe id="sk-frame" src="about:blank"></iframe>
+    </div>
+  </section>
+</main>
+
+<!-- BULK PASTE / CSV IMPORT MODAL -->
+<div class="modal-bg" id="paste-modal" onclick="if(event.target===this)closePasteModal()">
+  <div class="modal">
+    <div class="card-title">
+      <span>📋 Bulk Paste or CSV Import</span>
+      <button class="btn btn-xs" onclick="closePasteModal()">✕ Close</button>
+    </div>
+    <div class="hint" style="margin-top:0;margin-bottom:8px">
+      Paste one drawer per line using <b>pipe <code>|</code></b> or <b>CSV commas</b>:<br>
+      <code>Code | Title | Item 1, Item 2, Item 3 | Cabinet | TagID (optional)</code><br>
+      Or even simpler: <code>Metric Sockets | 8-19mm, Deep &amp; Shallow, Ratchets</code> (drawer codes auto-number!)
+    </div>
+    <textarea id="paste-input" rows="10" placeholder="D1 | Metric Sockets | 8-19mm 3/8&quot;, Deep &amp; Shallow, Ratchets | RED CHEST&#10;D2 | SAE Sockets | 1/4&quot;-7/8&quot;, Breaker Bar, Extensions | RED CHEST&#10;D3 | Screwdrivers | Phillips #0-#3, Flathead, Torx T8-T30 | RED CHEST&#10;D4 | Pliers &amp; Cutters | Needle Nose, Flush Cut, Strippers | RED CHEST"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap">
+      <label class="btn btn-sm" style="cursor:pointer">
+        📂 Upload .CSV File
+        <input type="file" accept=".csv,.txt" style="display:none" onchange="loadCsvFile(this)">
+      </label>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" onclick="importPasted(false)">＋ Append to List</button>
+        <button class="btn btn-sm btn-go" onclick="importPasted(true)">Replace Entire List</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let curState = {};
+let frameLoaded = false;
+let connMode = 'wired';
+
+// Batch Studio state
+let batchStyle = {};
+let batchItems = [];
+let stylePresets = {};
+let savedStyles = {};
+let sampleItems = [];
+let selectedIdx = 0;
+let fleetData = {hub_running: false, hub_ok: false, tags: [], queue: []};
+let previewTimer = null;
+let sheetTimer = null;
+let saveTimer = null;
+
+// Tap-to-Pair state
+let tapPairActive = false;
+let pairSeenSnapshot = {}; // hex -> seen_at timestamp when pairing started
+
+const ICONS = [
+  ['', 'Default'], ['none', 'None'], ['wrench', '🔧 Wrench'], ['bolt', '🔩 Bolt'],
+  ['gear', '⚙️ Gear'], ['electric', '⚡ Electric'], ['battery', '🔋 Battery'],
+  ['measure', '📏 Measure'], ['cut', '✂️ Cutters'], ['box', '📦 Box/Bin'],
+  ['hazard', '⚠️ Hazard'], ['star', '★ Star']
+];
+
+function showTab(name){
+  for(const t of ['hub','batch','flash','fleet']){
+    document.getElementById('tab-'+t).classList.toggle('active', t===name);
+    document.getElementById('t-'+t).classList.toggle('active', t===name);
+  }
+  document.getElementById('status-strip').style.display = (name==='fleet') ? 'none' : 'grid';
+  if(name==='hub') refreshPorts();
+  if(name==='batch'){ refreshFleet(); renderLivePreview(); renderContactSheet(); }
+  if(name==='fleet') syncIframe();
+}
+
+function setConnMode(m){
+  connMode = m;
+  for(const k of ['wired','wifi','dedicated']){
+    document.getElementById('cm-'+k).classList.toggle('on', k===m);
+    const bx = document.getElementById('box-'+k);
+    if(bx) bx.classList.toggle('show', k===m);
+  }
+}
+
+function setWireFilter(mode){
+  for(const k of ['all','hub','flash']){
+    const b = document.getElementById('wf-'+k);
+    if(b) b.classList.toggle('on', k===mode);
+  }
+  const showHub = mode === 'all' || mode === 'hub';
+  const showFlash = mode === 'all' || mode === 'flash';
+  document.querySelectorAll('.wg-hub').forEach(el => { el.classList.toggle('wire-on', showHub); el.classList.toggle('wire-dim', !showHub); });
+  document.querySelectorAll('.wg-flash').forEach(el => { el.classList.toggle('wire-on', showFlash); el.classList.toggle('wire-dim', !showFlash); });
+  document.querySelectorAll('#wire-tbl tbody tr').forEach(tr => {
+    const r = tr.getAttribute('data-role');
+    const on = r === 'shared' || (r === 'hub' && showHub) || (r === 'flash' && showFlash);
+    tr.classList.toggle('w-dim', !on);
+  });
+}
+
+function apiUrl(url){
+  return url.startsWith('/') ? url.slice(1) : url;
+}
+
+async function post(url, body){
+  const r = await fetch(apiUrl(url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  return r.json();
+}
+
+async function setMode(mode){ await post('/api/mode', {mode}); poll(); }
+async function resetBulkCounters(){ await post('/api/bulk/reset', {}); poll(); }
+async function toggleLive8(enabled){ await post('/api/live8', {enabled}); poll(); }
+async function toggleSound(){ await post('/api/sound', {enabled: !curState.sound_enabled}); poll(); }
+
+async function reengageBridge(){
+  const r = await post('/api/hub/reengage', {});
+  showToast(r.msg || (r.ok ? 'Bridge re-engaged' : 'Failed'), r.ok ? 'ok' : 'err');
+  poll();
+}
+
+async function refreshPorts(){
+  try{
+    const list = await (await fetch(apiUrl('/api/ports'))).json();
+    for(const id of ['bridge-port','hub-port']){
+      const el = document.getElementById(id);
+      if(!el) continue;
+      const prev = el.value;
+      el.innerHTML = '';
+      const def = document.createElement('option');
+      def.value = ''; def.textContent = 'Pick a USB port…';
+      el.appendChild(def);
+      for(const p of list){
+        const o = document.createElement('option');
+        o.value = p.device;
+        o.textContent = p.device + (p.is_flasher ? ' (XIAO)' : '');
+        el.appendChild(o);
+      }
+      if(prev) el.value = prev;
+    }
+  }catch(e){}
+}
+
+async function flashBridge(){
+  const port = document.getElementById('bridge-port').value;
+  const fqbn = document.getElementById('bridge-board').value;
+  if(!port){ alert('Pick the spare ESP32 USB port first.'); return; }
+  await post('/api/bridge/flash', {port, fqbn});
+  poll();
+}
+
+async function saveXiaoWifi(){
+  const ssid = document.getElementById('set-ssid').value.trim();
+  const password = document.getElementById('set-pass').value;
+  const r = await post('/api/wifi/set', {ssid, password});
+  document.getElementById('wifi-msg').textContent = r.msg || 'Sent to XIAO…';
+}
+
+async function updateXiaoFw(){
+  document.getElementById('btn-xiao-upd').disabled = true;
+  await post('/api/xiao/update', {});
+  poll();
+}
+
+async function toggleHub(){
+  if(curState.hub_running){
+    await post('/api/hub/stop');
+    frameLoaded = false;
+  } else {
+    const port = document.getElementById('hub-port').value;
+    const wifi_host = document.getElementById('wifi-host').value.trim() || 'uu340.local';
+    await post('/api/hub/start', {conn_mode: connMode, port, wifi_host});
+  }
+  setTimeout(poll, 350);
+  setTimeout(refreshFleet, 1200);
+}
+
+async function startHubQuick(){
+  const port = document.getElementById('hub-port').value;
+  const wifi_host = document.getElementById('wifi-host').value.trim() || 'uu340.local';
+  await post('/api/hub/start', {conn_mode: connMode, port, wifi_host});
+  setTimeout(poll, 600);
+  setTimeout(refreshFleet, 1500);
+}
+
+function syncIframe(){
+  const on = !!curState.hub_running;
+  document.getElementById('labels-off').style.display = on ? 'none' : 'block';
+  document.getElementById('labels-on').style.display = on ? 'flex' : 'none';
+  if(on && !frameLoaded){
+    let hubUrl;
+    if(location.protocol === 'https:'){
+      if(curState.fleet_public_url){
+        hubUrl = curState.fleet_public_url;
+      }else if(location.hostname.endsWith('.ui.nabu.casa')){
+        hubUrl = `http://${location.hostname}:8765/`;
+      }else{
+        hubUrl = `${location.protocol}//${location.hostname.replace(/^([^.]+)\./, '$1-fleet.')}/`;
+      }
+    }else{
+      hubUrl = `${location.protocol}//${location.hostname}:8765/`;
+    }
+    document.getElementById('sk-frame').src = hubUrl;
+    document.getElementById('open-ext').href = hubUrl;
+    frameLoaded = true;
+  }
+}
+
+/* ── BATCH LABELS STUDIO ─────────────────────────────────────────────── */
+
+function showToast(msg, kind='info'){
+  const el = document.getElementById('batch-toast');
+  if(!el) return;
+  el.textContent = msg;
+  el.className = 'toast show ' + kind;
+}
+
+async function initBatch(){
+  try{
+    const d = await (await fetch(apiUrl('/api/batch'))).json();
+    batchStyle = d.style || {};
+    batchItems = d.items || [];
+    stylePresets = d.presets || {};
+    savedStyles = d.saved_styles || {};
+    sampleItems = d.sample_items || [];
+    renderPresetButtons();
+    renderSavedStyles();
+    syncStyleInputs();
+    renderBatchTable();
+    renderLivePreview();
+    renderContactSheet();
+  }catch(e){}
+}
+
+function renderPresetButtons(){
+  const g = document.getElementById('preset-grid');
+  g.innerHTML = '';
+  for(const [key, pr] of Object.entries(stylePresets)){
+    const b = document.createElement('button');
+    b.className = 'pbtn' + (batchStyle.layout === pr.layout && batchStyle.header_color === pr.header_color && batchStyle.name === pr.name ? ' on' : '');
+    b.textContent = pr.name;
+    b.onclick = () => {
+      batchStyle = {...pr};
+      syncStyleInputs();
+      renderPresetButtons();
+      scheduleSaveAndPreview();
+    };
+    g.appendChild(b);
+  }
+}
+
+function renderSavedStyles(){
+  const box = document.getElementById('saved-styles');
+  box.innerHTML = '';
+  for(const [name, st] of Object.entries(savedStyles)){
+    const sp = document.createElement('span');
+    sp.className = 'schip';
+    const lbl = document.createElement('span');
+    lbl.textContent = name;
+    lbl.style.cursor = 'pointer';
+    lbl.onclick = () => { batchStyle = {...st}; syncStyleInputs(); renderPresetButtons(); scheduleSaveAndPreview(); };
+    const del = document.createElement('button');
+    del.textContent = '×';
+    del.title = 'Delete style';
+    del.onclick = async () => {
+      const r = await post('/api/styles/delete', {name});
+      savedStyles = r.saved_styles || {};
+      renderSavedStyles();
+    };
+    sp.appendChild(lbl);
+    sp.appendChild(del);
+    box.appendChild(sp);
+  }
+}
+
+function syncStyleInputs(){
+  document.getElementById('st-layout').value = batchStyle.layout || 'banner';
+  document.getElementById('st-hdr').value = batchStyle.header_color || 'red';
+  document.getElementById('st-acc').value = batchStyle.accent_color || 'red';
+  document.getElementById('st-border').value = batchStyle.border || 'thick';
+  document.getElementById('st-font').value = batchStyle.font_scale || 'normal';
+  document.getElementById('st-cols').value = batchStyle.columns || 'auto';
+  document.getElementById('st-icon').value = batchStyle.icon || 'none';
+  document.getElementById('st-code').checked = batchStyle.show_code !== false;
+  document.getElementById('st-cab').checked = batchStyle.show_cabinet !== false;
+  document.getElementById('st-tid').checked = !!batchStyle.show_tag_id;
+  document.getElementById('st-upper').checked = batchStyle.uppercase_title !== false;
+  document.getElementById('st-flip').checked = !!batchStyle.flip_180;
+}
+
+function onStyleChange(){
+  batchStyle = {
+    ...batchStyle,
+    name: 'Custom',
+    layout: document.getElementById('st-layout').value,
+    header_color: document.getElementById('st-hdr').value,
+    accent_color: document.getElementById('st-acc').value,
+    border: document.getElementById('st-border').value,
+    font_scale: document.getElementById('st-font').value,
+    columns: document.getElementById('st-cols').value,
+    icon: document.getElementById('st-icon').value,
+    show_code: document.getElementById('st-code').checked,
+    show_cabinet: document.getElementById('st-cab').checked,
+    show_tag_id: document.getElementById('st-tid').checked,
+    uppercase_title: document.getElementById('st-upper').checked,
+    flip_180: document.getElementById('st-flip').checked,
+  };
+  renderPresetButtons();
+  scheduleSaveAndPreview();
+}
+
+async function saveCustomStyle(){
+  const inp = document.getElementById('save-style-name');
+  const name = inp.value.trim();
+  if(!name){ inp.focus(); return; }
+  const r = await post('/api/styles/save', {name, style: batchStyle});
+  if(r.ok){
+    savedStyles = r.saved_styles || {};
+    inp.value = '';
+    renderSavedStyles();
+    showToast(`Saved custom style "${name}"`, 'ok');
+  }
+}
+
+function scheduleSaveAndPreview(){
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(renderLivePreview, 80);
+  clearTimeout(sheetTimer);
+  sheetTimer = setTimeout(renderContactSheet, 320);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => post('/api/batch', {style: batchStyle, items: batchItems}), 450);
+}
+
+function getTagStatus(tid){
+  if(!tid || tid.length !== 4) return {cls:'st-none', txt:'Unassigned'};
+  const t = (fleetData.tags || []).find(x => x.hex === tid);
+  if(!t) return {cls:'st-ready', txt:'Ready (#'+tid+')'};
+  if(t.queue_state === 'running') return {cls:'st-queued', txt:'Sending…'};
+  if(t.queue_state === 'pending') return {cls:'st-queued', txt:'Queued'};
+  if(t.queue_error) return {cls:'st-err', txt:'Retry'};
+  return t.online ? {cls:'st-ok', txt:`Online ${t.vdd?t.vdd.toFixed(2)+'V':''}`} : {cls:'st-ready', txt:'Seen · Ready'};
+}
+
+function renderBatchTable(){
+  const tb = document.getElementById('batch-tbody');
+  document.getElementById('batch-count').textContent = batchItems.length;
+  const nb = document.getElementById('nb-batch');
+  nb.textContent = batchItems.length;
+  nb.classList.toggle('show', batchItems.length > 0);
+  if(selectedIdx >= batchItems.length) selectedIdx = Math.max(0, batchItems.length - 1);
+
+  tb.innerHTML = '';
+  const knownTags = fleetData.tags || [];
+  batchItems.forEach((it, idx) => {
+    const tr = document.createElement('tr');
+    if(idx === selectedIdx) tr.className = 'sel';
+    tr.onclick = (ev) => {
+      if(selectedIdx !== idx){
+        selectedIdx = idx;
+        highlightSelectedRow();
+        renderLivePreview();
+        updatePairBanner();
+      }
+    };
+
+    const mkIn = (field, cls, ph) => {
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.value = it[field] || ''; inp.placeholder = ph;
+      inp.oninput = () => {
+        it[field] = field === 'tag_id' ? inp.value.replace(/[^0-9a-fA-F]/g,'').toUpperCase().slice(0,4) : inp.value;
+        if(field === 'tag_id') inp.value = it[field];
+        if(selectedIdx !== idx){ selectedIdx = idx; highlightSelectedRow(); }
+        scheduleSaveAndPreview();
+      };
+      const td = document.createElement('td'); td.className = cls; td.appendChild(inp);
+      return td;
+    };
+
+    tr.appendChild(mkIn('code', 'col-code', 'D'+(idx+1)));
+    tr.appendChild(mkIn('title', 'col-title', 'Drawer Title'));
+    tr.appendChild(mkIn('items', 'col-items', 'Item 1, Item 2, Item 3'));
+    tr.appendChild(mkIn('cabinet', 'col-cab', 'RED CHEST'));
+
+    // Icon select
+    const tdIco = document.createElement('td'); tdIco.className = 'col-ico';
+    const selIco = document.createElement('select');
+    for(const [val, lbl] of ICONS){
+      const o = document.createElement('option'); o.value = val; o.textContent = lbl;
+      selIco.appendChild(o);
+    }
+    selIco.value = it.icon || '';
+    selIco.onchange = () => { it.icon = selIco.value; selectedIdx = idx; highlightSelectedRow(); scheduleSaveAndPreview(); };
+    tdIco.appendChild(selIco);
+    tr.appendChild(tdIco);
+
+    // Tag ID combo (datalist-backed input or select+input)
+    const tdTag = document.createElement('td'); tdTag.className = 'col-tag';
+    const tagSel = document.createElement('select');
+    const oNone = document.createElement('option'); oNone.value = ''; oNone.textContent = '— Unassigned —';
+    tagSel.appendChild(oNone);
+    let foundCur = !it.tag_id;
+    for(const ft of knownTags){
+      const o = document.createElement('option');
+      o.value = ft.hex;
+      o.textContent = `${ft.hex}${ft.online ? ' ●' : ''}${ft.vdd ? ' ' + Number(ft.vdd).toFixed(2) + 'V' : ''}`;
+      tagSel.appendChild(o);
+      if(ft.hex === it.tag_id) foundCur = true;
+    }
+    if(it.tag_id && !foundCur){
+      const o = document.createElement('option'); o.value = it.tag_id; o.textContent = it.tag_id + ' (manual)';
+      tagSel.appendChild(o);
+    }
+    const oCustom = document.createElement('option'); oCustom.value = '__CUSTOM__'; oCustom.textContent = '✏️ Type hex ID…';
+    tagSel.appendChild(oCustom);
+    tagSel.value = it.tag_id || '';
+    tagSel.onchange = () => {
+      if(tagSel.value === '__CUSTOM__'){
+        const val = prompt('Enter 4-digit hex Tag ID (e.g. 3772):', it.tag_id || '');
+        if(val !== null){
+          it.tag_id = val.replace(/[^0-9a-fA-F]/g,'').toUpperCase().slice(0,4);
+        }
+        renderBatchTable();
+        scheduleSaveAndPreview();
+        return;
+      }
+      it.tag_id = tagSel.value;
+      renderBatchTable();
+      scheduleSaveAndPreview();
+    };
+    tdTag.appendChild(tagSel);
+    tr.appendChild(tdTag);
+
+    // Status badge
+    const tdSt = document.createElement('td'); tdSt.className = 'col-st';
+    const st = getTagStatus(it.tag_id);
+    tdSt.innerHTML = `<span class="st-badge ${st.cls}">${st.txt}</span>`;
+    tr.appendChild(tdSt);
+
+    // Row actions: Push single + Delete
+    const tdAct = document.createElement('td'); tdAct.className = 'col-act';
+    const bPush = document.createElement('button');
+    bPush.className = 'btn btn-xs btn-blue'; bPush.textContent = '▶'; bPush.title = 'Push this label now';
+    bPush.onclick = (e) => { e.stopPropagation(); pushSingleRow(it); };
+    const bDel = document.createElement('button');
+    bDel.className = 'btn btn-xs'; bDel.textContent = '✕'; bDel.title = 'Remove row'; bDel.style.marginLeft = '4px';
+    bDel.onclick = (e) => {
+      e.stopPropagation();
+      batchItems.splice(idx, 1);
+      renderBatchTable();
+      scheduleSaveAndPreview();
+    };
+    tdAct.appendChild(bPush);
+    tdAct.appendChild(bDel);
+    tr.appendChild(tdAct);
+
+    tb.appendChild(tr);
+  });
+  updatePairBanner();
+}
+
+function highlightSelectedRow(){
+  const rows = document.querySelectorAll('#batch-tbody tr');
+  rows.forEach((r, i) => r.classList.toggle('sel', i === selectedIdx));
+  const cards = document.querySelectorAll('#sheet-grid .sheet-card');
+  cards.forEach((c, i) => c.classList.toggle('sel', i === selectedIdx));
+}
+
+async function renderLivePreview(){
+  const it = batchItems[selectedIdx] || {code:'D1', title:'Metric Sockets', items:'8-19mm 3/8", Deep & Shallow, Ratchets', cabinet:'RED CHEST', tag_id:'3772'};
+  document.getElementById('prev-lbl').textContent = `Row ${selectedIdx+1}: ${it.code ? it.code + ' · ' : ''}${it.title || 'Untitled'}`;
+  try{
+    const r = await post('/api/batch/render', {item: it, style: batchStyle});
+    if(r.png) document.getElementById('live-epd').src = r.png;
+  }catch(e){}
+}
+
+async function renderContactSheet(){
+  const grid = document.getElementById('sheet-grid');
+  if(!batchItems.length){
+    grid.innerHTML = '<div class="hint">No labels yet — click <b>＋ Add Drawer</b> or <b>🧰 8-Drawer Sample</b> above.</div>';
+    return;
+  }
+  try{
+    const r = await post('/api/batch/render_all', {items: batchItems, style: batchStyle});
+    const prevs = r.previews || {};
+    grid.innerHTML = '';
+    batchItems.forEach((it, idx) => {
+      const card = document.createElement('div');
+      card.className = 'sheet-card' + (idx === selectedIdx ? ' sel' : '');
+      card.onclick = () => { selectedIdx = idx; highlightSelectedRow(); renderLivePreview(); };
+      const img = document.createElement('img');
+      img.src = prevs[it.id] || '';
+      const ft = document.createElement('div');
+      ft.className = 'sheet-foot';
+      const st = getTagStatus(it.tag_id);
+      ft.innerHTML = `<span><b>${it.code || ('#'+(idx+1))}</b> ${it.title || ''}</span><span class="st-badge ${st.cls}">${it.tag_id ? '#'+it.tag_id : 'No tag'}</span>`;
+      card.appendChild(img);
+      card.appendChild(ft);
+      grid.appendChild(card);
+    });
+  }catch(e){}
+}
+
+function addBatchRow(){
+  const n = batchItems.length + 1;
+  const lastCab = batchItems.length ? (batchItems[batchItems.length - 1].cabinet || '') : 'TOOLBOX';
+  batchItems.push({id: 'r' + Date.now().toString(36) + n, code: 'D' + n, title: '', items: '', cabinet: lastCab, icon: '', tag_id: ''});
+  selectedIdx = batchItems.length - 1;
+  renderBatchTable();
+  scheduleSaveAndPreview();
+}
+
+function loadSampleToolbox(){
+  if(batchItems.length && !confirm('Replace current list with the 8-drawer toolbox starter sample?')) return;
+  batchItems = sampleItems.map((x, i) => ({...x, id: 's' + i + '_' + Date.now().toString(36)}));
+  selectedIdx = 0;
+  renderBatchTable();
+  scheduleSaveAndPreview();
+  showToast('Loaded 8-drawer toolbox sample! Pick a style on the left or edit any drawer.', 'info');
+}
+
+function clearAllRows(){
+  if(!batchItems.length || !confirm('Clear all rows from the batch inventory list?')) return;
+  batchItems = [];
+  selectedIdx = 0;
+  renderBatchTable();
+  scheduleSaveAndPreview();
+}
+
+function autoAssignTags(){
+  const tags = (fleetData.tags || []).map(t => t.hex);
+  if(!tags.length){
+    showToast('No tags discovered yet — start the Hub and wake/power your tags first.', 'err');
+    return;
+  }
+  const used = new Set(batchItems.map(x => x.tag_id).filter(Boolean));
+  const avail = tags.filter(h => !used.has(h));
+  let assigned = 0;
+  for(const it of batchItems){
+    if(!it.tag_id && avail.length){
+      it.tag_id = avail.shift();
+      assigned++;
+    }
+  }
+  renderBatchTable();
+  scheduleSaveAndPreview();
+  showToast(assigned ? `Auto-assigned ${assigned} discovered tag(s)!` : 'All discovered tags are already assigned.', assigned ? 'ok' : 'info');
+}
+
+async function pushSingleRow(it){
+  if(!it.tag_id || it.tag_id.length !== 4){
+    showToast(`Assign a 4-digit Tag ID to "${it.title || it.code}" first (or use Tap-to-Pair).`, 'err');
+    return;
+  }
+  const sync = document.getElementById('chk-sync-alias').checked;
+  const r = await post('/api/batch/push', {ids: [it.id], items: batchItems, style: batchStyle, sync_aliases: sync});
+  if(r.ok){
+    showToast(`Queued "${it.code} ${it.title}" -> Tag #${it.tag_id}! Tap phone NFC on tag #${it.tag_id} (or wait for next check-in) to refresh.`, 'ok');
+    refreshFleet();
+  } else {
+    showToast(r.error || (r.results && r.results[0] && r.results[0].error) || 'Push failed', 'err');
+  }
+}
+
+async function pushAllBatch(){
+  const assigned = batchItems.filter(x => x.tag_id && x.tag_id.length === 4);
+  if(!assigned.length){
+    showToast('No rows have a Tag ID assigned yet! Pick a Tag ID in the table, click Auto-Assign, or use Tap-to-Pair.', 'err');
+    return;
+  }
+  const btn = document.getElementById('btn-push-all');
+  btn.disabled = true;
+  const sync = document.getElementById('chk-sync-alias').checked;
+  try{
+    const r = await post('/api/batch/push', {items: batchItems, style: batchStyle, sync_aliases: sync});
+    if(r.queued){
+      showToast(`Queued ${r.queued} label(s) wirelessly! (${r.skipped} unassigned, ${r.errors} errors) — each tag will update on its next check-in or NFC tap.`, 'ok');
+      refreshFleet();
+    } else {
+      showToast(r.error || 'Could not queue labels — check that Hub is running.', 'err');
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ── TAP-TO-PAIR WIZARD ──────────────────────────────────────────────── */
+
+function toggleTapToPair(){
+  tapPairActive = !tapPairActive;
+  document.getElementById('pair-banner').classList.toggle('show', tapPairActive);
+  document.getElementById('btn-pair').className = tapPairActive ? 'btn btn-sm btn-go' : 'btn btn-sm';
+  if(tapPairActive){
+    if(!curState.hub_running){
+      showToast('Starting Hub first is required for Tap-to-Pair — click Start Hub on the Hub tab!', 'err');
+    }
+    pairSeenSnapshot = {};
+    for(const t of (fleetData.tags || [])){
+      pairSeenSnapshot[t.hex] = t.seen_at || 0;
+    }
+    // Jump selection to first unassigned row if current row already has a tag
+    const firstOpen = batchItems.findIndex(x => !x.tag_id);
+    if(firstOpen >= 0){ selectedIdx = firstOpen; highlightSelectedRow(); renderLivePreview(); }
+    updatePairBanner();
+  }
+}
+
+function updatePairBanner(){
+  if(!tapPairActive) return;
+  const it = batchItems[selectedIdx];
+  const el = document.getElementById('pair-target-txt');
+  if(!it){
+    el.textContent = 'Add a drawer row first, then tap NFC or pop a battery into a tag!';
+  } else {
+    el.innerHTML = `Next check-in will pair &amp; push to Row ${selectedIdx+1}: <b>${it.code || ''} ${it.title || 'Untitled'}</b> — insert a coin cell or tap iPhone NFC on a tag now!`;
+  }
+}
+
+async function checkTapToPair(tags){
+  if(!tapPairActive || !batchItems.length) return;
+  for(const t of tags){
+    const prev = pairSeenSnapshot[t.hex];
+    if(prev === undefined || (t.seen_at && t.seen_at > prev)){
+      pairSeenSnapshot[t.hex] = t.seen_at || Date.now()/1000;
+      // Avoid stealing a tag already assigned to another row unless user is on that row
+      const curRow = batchItems[selectedIdx];
+      if(!curRow) continue;
+      curRow.tag_id = t.hex;
+      renderBatchTable();
+      await post('/api/batch', {style: batchStyle, items: batchItems});
+      const sync = document.getElementById('chk-sync-alias').checked;
+      await post('/api/batch/push', {ids: [curRow.id], items: batchItems, style: batchStyle, sync_aliases: sync});
+      showToast(`📲 Paired & queued Tag #${t.hex} -> "${curRow.code} ${curRow.title}"!`, 'ok');
+      // Advance to next unassigned row
+      const nextIdx = batchItems.findIndex((x, i) => i > selectedIdx && !x.tag_id);
+      if(nextIdx >= 0){
+        selectedIdx = nextIdx;
+        highlightSelectedRow();
+        renderLivePreview();
+        updatePairBanner();
+      } else {
+        showToast(`All rows paired! Stopping Tap-to-Pair.`, 'ok');
+        toggleTapToPair();
+      }
+      break;
+    }
+  }
+}
+
+/* ── BULK PASTE / CSV MODAL ──────────────────────────────────────────── */
+
+function openPasteModal(){ document.getElementById('paste-modal').classList.add('show'); document.getElementById('paste-input').focus(); }
+function closePasteModal(){ document.getElementById('paste-modal').classList.remove('show'); }
+
+function loadCsvFile(input){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { document.getElementById('paste-input').value = rd.result || ''; };
+  rd.readAsText(f);
+}
+
+function parseCsvRow(line){
+  const out = []; let cur = '', q = false;
+  for(let i = 0; i < line.length; i++){
+    const ch = line[i];
+    if(ch === '"'){
+      if(q && line[i+1] === '"'){ cur += '"'; i++; }
+      else q = !q;
+    } else if(ch === ',' && !q){
+      out.push(cur.trim()); cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function importPasted(replace){
+  const raw = document.getElementById('paste-input').value || '';
+  const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if(!lines.length){ closePasteModal(); return; }
+  const startNum = replace ? 1 : (batchItems.length + 1);
+  const parsed = [];
+  lines.forEach((ln, i) => {
+    // Skip CSV header row
+    if(i === 0 && /^code\s*[,|]\s*title/i.test(ln)) return;
+    let code = '', title = '', items = '', cabinet = '', icon = '', tag_id = '';
+    if(ln.includes('|')){
+      const p = ln.split('|').map(x => x.trim());
+      if(p.length === 2){
+        code = 'D' + (startNum + parsed.length);
+        title = p[0]; items = p[1];
+      } else {
+        code = p[0] || ('D' + (startNum + parsed.length));
+        title = p[1] || '';
+        items = p[2] || '';
+        cabinet = p[3] || '';
+        tag_id = (p[4] || '').replace(/[^0-9a-fA-F]/g,'').toUpperCase().slice(0,4);
+      }
+    } else if(ln.includes(',')){
+      const p = parseCsvRow(ln);
+      if(p.length >= 6){
+        [code, title, items, cabinet, icon, tag_id] = p;
+      } else if(p.length >= 3){
+        code = p[0]; title = p[1]; items = p[2]; cabinet = p[3] || ''; tag_id = p[4] || '';
+      } else {
+        code = 'D' + (startNum + parsed.length); title = p[0]; items = p[1] || '';
+      }
+    } else {
+      code = 'D' + (startNum + parsed.length);
+      title = ln;
+    }
+    parsed.push({
+      id: 'p' + Date.now().toString(36) + '_' + i,
+      code: code.slice(0,8),
+      title: title.slice(0,48),
+      items: items.slice(0,300),
+      cabinet: cabinet.slice(0,32),
+      icon: icon.slice(0,16),
+      tag_id: tag_id.replace(/[^0-9a-fA-F]/g,'').toUpperCase().slice(0,4),
+    });
+  });
+  batchItems = replace ? parsed : batchItems.concat(parsed);
+  selectedIdx = 0;
+  closePasteModal();
+  renderBatchTable();
+  scheduleSaveAndPreview();
+  showToast(`Imported ${parsed.length} drawer label(s)!`, 'ok');
+}
+
+/* ── LIVE TELEMETRY & FLEET POLLING ──────────────────────────────────── */
+
+async function refreshFleet(){
+  try{
+    const f = await (await fetch(apiUrl('/api/fleet'), {cache:'no-store'})).json();
+    const prevKey = JSON.stringify((fleetData.tags||[]).map(t => [t.hex, t.online, t.queue_state, t.vdd]));
+    fleetData = f;
+    const nextKey = JSON.stringify((f.tags||[]).map(t => [t.hex, t.online, t.queue_state, t.vdd]));
+    const n = (f.tags || []).length;
+    const on = (f.tags || []).filter(t => t.online).length;
+    document.getElementById('fleet-count-hint').textContent = f.hub_running
+      ? `${on} online / ${n} total discovered tag(s)`
+      : 'Hub stopped · start Hub to see live tags';
+    if(prevKey !== nextKey && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT'){
+      renderBatchTable();
+    }
+    if(tapPairActive) checkTapToPair(f.tags || []);
+  }catch(e){}
+}
+
+function setPad(svgId, tileId, valId, st, valTxt){
+  const svg = document.getElementById(svgId);
+  const tile = document.getElementById(tileId);
+  const val = document.getElementById(valId);
+  if(svg) svg.setAttribute('class', 'spad ' + (st==='ok' ? 'spad-ok' : (st==='warn' ? 'spad-warn' : 'spad-off')));
+  if(tile) tile.className = 'ptile' + (st==='ok' ? ' ok' : (st==='warn' ? ' warn' : (st==='dim' ? ' dim' : '')));
+  if(val) val.textContent = valTxt;
+}
+
+async function poll(){
+  try{
+    const d = await (await fetch(apiUrl('/data'),{cache:'no-store'})).json();
+    curState = d;
+    const hp = d.hub_pins || {};
+    const p = d.pins || {d7:[0,10,false],d8:[0,0,false],d9:[0,0,false],d10:[0,0,false]};
+    const live8 = !!d.live_8pin;
+    const chk = document.getElementById('chk-live8');
+    if(chk && document.activeElement !== chk) chk.checked = live8;
+
+    // Sound pill
+    const ps = document.getElementById('p-sound');
+    ps.className = d.sound_enabled ? 'pill ok' : 'pill';
+    ps.textContent = d.sound_enabled ? '🔊 Sound On' : '🔇 Muted';
+
+    // Top pills + 3-Step High-Visibility Status Strip
+    const px = document.getElementById('p-xiao'), pxt = document.getElementById('p-xiao-t');
+    const sbX = document.getElementById('sb-xiao'), sbXv = document.getElementById('sb-xiao-v'), sbXs = document.getElementById('sb-xiao-s');
+    if(d.adapter === 'online'){
+      px.className = 'pill ok'; pxt.textContent = 'XIAO: ONLINE';
+      sbX.className = 'sbox ok'; sbXv.textContent = 'ONLINE'; sbXs.textContent = (d.flasher_port||'USB').replace('/dev/cu.','');
+    } else if(d.adapter === 'bridge'){
+      px.className = 'pill ok'; pxt.textContent = 'XIAO: BRIDGE';
+      sbX.className = 'sbox ok'; sbXv.textContent = 'ONLINE (BRIDGE)'; sbXs.textContent = 'USB UART active';
+    } else if(d.adapter === 'updating'){
+      px.className = 'pill warn'; pxt.textContent = 'XIAO: UPDATING';
+      sbX.className = 'sbox warn'; sbXv.textContent = 'UPDATING'; sbXs.textContent = 'Flashing fw…';
+    } else {
+      px.className = 'pill err'; pxt.textContent = 'XIAO: OFFLINE';
+      sbX.className = 'sbox err'; sbXv.textContent = 'OFFLINE'; sbXs.textContent = 'Replug USB-C';
+    }
+
+    const ph = document.getElementById('p-hub'), pht = document.getElementById('p-hub-t');
+    const sbH = document.getElementById('sb-hub'), sbHv = document.getElementById('sb-hub-v'), sbHs = document.getElementById('sb-hub-s');
+    const sbS = document.getElementById('sb-srv'), sbSv = document.getElementById('sb-srv-v'), sbSs = document.getElementById('sb-srv-s');
+    if(hp.pong){
+      ph.className = 'pill ok'; pht.textContent = 'HUB: ONLINE';
+      sbH.className = 'sbox ok'; sbHv.textContent = 'ONLINE'; sbHs.textContent = hp.rtt_ms ? `PONG ${hp.rtt_ms} ms` : 'PONG ✓';
+    } else if(hp.tx){
+      ph.className = 'pill warn'; pht.textContent = 'HUB: A3 HIGH';
+      sbH.className = 'sbox warn'; sbHv.textContent = 'A3 HIGH'; sbHs.textContent = 'Check A2 (D5)';
+    } else {
+      ph.className = 'pill err'; pht.textContent = 'HUB: OFFLINE';
+      sbH.className = 'sbox err'; sbHv.textContent = 'OFFLINE'; sbHs.textContent = 'No PONG';
+    }
+    if(d.hub_running){
+      sbS.className = 'sbox ok'; sbSv.textContent = 'RUNNING'; sbSs.textContent = `${hp.tags||0} tag(s) · US 915`;
+    } else {
+      sbS.className = 'sbox'; sbSv.textContent = 'STOPPED'; sbSs.textContent = 'Click Start Hub';
+    }
+
+    // Truthful individual pin states
+    const online = d.adapter === 'online';
+    const flashActive = online && (live8 || d.mode !== 'idle');
+    const okA5 = flashActive && !!p.d7[2];
+    const okA4 = flashActive && !!p.d8[2];
+    const okB4 = flashActive && !!p.d9[2];
+    const okB5 = flashActive && !!p.d10[2];
+    const clampedAny = flashActive && ((p.d8[1] > 0 && p.d8[1] <= 30) || (p.d9[1] > 0 && p.d9[1] <= 30) || (p.d10[1] > 0 && p.d10[1] <= 30));
+    const okA3 = !!(hp.pong || (online && hp.d6_hi >= 8));
+    const okA2 = !!hp.pong;
+    const okGnd = !!(okA3 || okA5 || okA4 || okB4 || okB5 || clampedAny);
+    const okPwr = !!(okA3 || okA5);
+
+    setPad('svg-a3','pt-a3','pv-a3', okA3?'ok':'off', hp.pong?'PONG ✓ (HIGH)':(okA3?`HIGH ✓ (${hp.d6_hi}/10)`:(online?`Open (${hp.d6_hi||0}/${hp.d6_tot||10})`:(d.hub_running?'Bridge active':'XIAO offline'))));
+    setPad('svg-a2','pt-a2','pv-a2', okA2?'ok':(okA3?'warn':'off'), okA2?`PONG ${hp.rtt_ms||0} ms ✓`:(okA3?`Check A2 (${hp.d5_mv||0} mV)`:(online?'Needs PONG lock':(d.hub_running?'Bridge active':'XIAO offline'))));
+    setPad('svg-b6','pt-b6','pv-b6', okGnd?'ok':'off', okGnd?'Closed return ✓':(online?'No closed pad yet':'XIAO offline'));
+    setPad('svg-b1','pt-b1','pv-b1', okPwr?'ok':(okGnd?'warn':'off'), okPwr?'3V active ✓':(okGnd?'GND ok · check power':'Unconfirmed'));
+
+    if(flashActive){
+      setPad('svg-a5','pt-a5','pv-a5', okA5?'ok':'off', okA5?'HIGH ✓ (10/10)':`D7: ${p.d7[0]}/${p.d7[1]}`);
+      setPad('svg-a4','pt-a4','pv-a4', okA4?'ok':'off', `D8: ${p.d8[0]}–${p.d8[1]} mV${okA4?' ✓':''}`);
+      setPad('svg-b4','pt-b4','pv-b4', okB4?'ok':'off', `D9: ${p.d9[0]}–${p.d9[1]} mV${okB4?' ✓':''}`);
+      setPad('svg-b5','pt-b5','pv-b5', okB5?'ok':'off', `D10: ${p.d10[0]}–${p.d10[1]} mV${okB5?' ✓':''}`);
+    } else {
+      const mtxt = d.hub_running ? 'Hi-Z (Hub active)' : (online ? 'Hi-Z (toggle on)' : 'XIAO offline');
+      setPad('svg-a5','pt-a5','pv-a5','dim',mtxt);
+      setPad('svg-a4','pt-a4','pv-a4','dim',mtxt);
+      setPad('svg-b4','pt-b4','pv-b4','dim',mtxt);
+      setPad('svg-b5','pt-b5','pv-b5','dim',mtxt);
+    }
+
+    // Hub Hero
+    const hHead = document.getElementById('h-headline'), hSub = document.getElementById('h-subline');
+    const hChip = document.getElementById('h-chip'), hFill = document.getElementById('h-fill');
+    if(d.adapter === 'offline' && !d.hub_running){
+      hHead.textContent = 'XIAO Offline — Replug USB-C';
+      hSub.textContent = 'Unplug and replug the XIAO USB-C cable once to resume live monitoring';
+      hChip.className = 'status-chip err'; hChip.textContent = 'OFFLINE'; hFill.style.width = '0%';
+    } else if(d.hub_running && hp.pong){
+      hHead.textContent = 'Hub Running · US 915 MHz';
+      hSub.textContent = `${hp.tags||0} label(s) heard · Open Batch Labels or Fleet to push images wirelessly`;
+      hChip.className = 'status-chip ok'; hChip.textContent = hp.rtt_ms ? `LIVE · ${hp.rtt_ms} ms` : 'LIVE ✓'; hFill.style.width = '100%';
+    } else if(d.hub_running){
+      hHead.textContent = 'Hub Server Running — Waiting for Galileo PONG';
+      hSub.textContent = 'Seat Hub tag or click Re-engage Bridge below';
+      hChip.className = 'status-chip warn'; hChip.textContent = 'NO PONG'; hFill.style.width = '35%';
+    } else if(okA2){
+      hHead.textContent = `Galileo Hub Locked · PONG ${hp.rtt_ms||0} ms`;
+      hSub.textContent = `${hp.tags||0} label(s) heard · Click Start Hub below to push toolbox labels`;
+      hChip.className = 'status-chip ok'; hChip.textContent = 'LOCKED ✓'; hFill.style.width = '100%';
+    } else if(okA3){
+      hHead.textContent = 'Hub Signal Active (A3 HIGH) — Check A2 (D5)';
+      hSub.textContent = 'Power, GND & A3 confirmed — seat Blue D5 → A2 for PONG lock';
+      hChip.className = 'status-chip warn'; hChip.textContent = 'A3 HIGH'; hFill.style.width = '65%';
+    } else if(okGnd){
+      hHead.textContent = 'Ground Contact Detected — Waiting for A3 (D6)';
+      hSub.textContent = 'GND return confirmed — seat Green D6 → A3 & verify tag power';
+      hChip.className = 'status-chip warn'; hChip.textContent = 'GND OK'; hFill.style.width = '30%';
+    } else {
+      hHead.textContent = 'Waiting for Galileo Hub';
+      hSub.textContent = 'Seat jig on Hub tag (B6 GND · A2 D5 · A3 D6) — pads glow green live as they contact';
+      hChip.className = 'status-chip'; hChip.textContent = 'WAITING'; hFill.style.width = '0%';
+    }
+
+    const bh = document.getElementById('btn-hub');
+    bh.textContent = d.hub_running ? '■ Stop Hub' : '▶ Start Hub (US 915 MHz)';
+    bh.className = d.hub_running ? 'btn btn-stop' : 'btn btn-go';
+    document.getElementById('btn-reengage').style.display = d.hub_running ? 'inline-flex' : 'none';
+    document.getElementById('btn-open-batch').style.display = d.hub_running ? 'inline-flex' : 'none';
+    document.getElementById('lbl-mode-txt').textContent = 'ShelfKit Fleet · US 915 MHz' + (d.hub_mode==='wifi' ? ' · Wi-Fi' : ' · USB');
+
+    if(d.wifi) document.getElementById('wi-sta').textContent = (d.wifi.sta && d.wifi.sta !== '-') ? `${d.wifi.sta} (${d.wifi.ssid})` : 'Not connected';
+    if(d.wifi_msg) document.getElementById('wifi-msg').textContent = d.wifi_msg;
+    if(d.bridge_status) document.getElementById('bridge-st').textContent = d.bridge_status;
+    document.getElementById('btn-bridge').disabled = !!d.bridge_busy;
+
+    // Flash tab
+    const isIdle = d.mode === 'idle';
+    document.getElementById('m-bulk').classList.toggle('active', d.mode==='bulk-callisto');
+    document.getElementById('m-unlock').classList.toggle('active', d.mode==='bulk-unlock');
+    document.getElementById('m-hub').classList.toggle('active', d.mode==='erase-and-flash-galileo');
+    document.getElementById('m-idle').classList.toggle('active', isIdle);
+
+    const bb = document.getElementById('bulk-badge');
+    bb.textContent = d.bulk_count + ' done'; bb.classList.toggle('show', d.bulk_count > 0);
+    const ub = document.getElementById('unlock-badge');
+    ub.textContent = (d.unlock_count||0) + ' wiped'; ub.classList.toggle('show', (d.unlock_count||0) > 0);
+    const nf = document.getElementById('nb-flash');
+    const totF = (d.bulk_count||0) + (d.unlock_count||0);
+    nf.textContent = totF; nf.classList.toggle('show', totF > 0);
+
+    document.getElementById('headline').textContent = isIdle ? 'Safe Standby' : (d.headline || 'Ready');
+    document.getElementById('subline').textContent = isIdle
+      ? 'Flashing is disarmed · Pick Bulk Flash Labels or Bulk Unlock Only above to start'
+      : (d.subline || d.last_result || '');
+    const pct = d.page_total > 0 ? Math.round(d.page_cur * 100 / d.page_total) : 0;
+    document.getElementById('fill').style.width = (d.stage==='running' || d.stage==='done') ? pct + '%' : '0%';
+    const fChip = document.getElementById('pct');
+    if(isIdle){ fChip.className = 'status-chip warn'; fChip.textContent = 'STANDBY'; }
+    else if(d.stage==='running' || d.stage==='done'){ fChip.className = 'status-chip ok'; fChip.textContent = pct + '%'; }
+    else { fChip.className = 'status-chip blue'; fChip.textContent = `ARMED · ${d.ok_count||0}/4`; }
+
+    document.getElementById('pin7').classList.toggle('ok', !!(flashActive && p.d7[2]));
+    document.getElementById('pin8').classList.toggle('ok', !!(flashActive && p.d8[2]));
+    document.getElementById('pin9').classList.toggle('ok', !!(flashActive && p.d9[2]));
+    document.getElementById('pin10').classList.toggle('ok', !!(flashActive && p.d10[2]));
+    document.getElementById('mv7').textContent = flashActive ? `${p.d7[0]}/${p.d7[1]}` : '—';
+    document.getElementById('mv8').textContent = flashActive ? `${p.d8[0]}–${p.d8[1]} mV` : '—';
+    document.getElementById('mv9').textContent = flashActive ? `${p.d9[0]}–${p.d9[1]} mV` : '—';
+    document.getElementById('mv10').textContent = flashActive ? `${p.d10[0]}–${p.d10[1]} mV` : '—';
+
+    // Flash history chips
+    const fh = document.getElementById('flash-hist');
+    fh.innerHTML = (d.flash_history || []).slice(0, 12).map(h =>
+      `<span class="hchip"><b>${h.kind}</b> · ${h.dur}s · ${h.ts}</span>`
+    ).join('');
+
+    // XIAO firmware banner
+    const ubar = document.getElementById('xiao-upd-bar');
+    ubar.style.display = (d.xiao_fw_outdated || d.xiao_fw_busy) ? 'flex' : 'none';
+    if(d.xiao_fw_status) document.getElementById('xiao-upd-st').textContent = d.xiao_fw_status;
+    document.getElementById('btn-xiao-upd').disabled = !!d.xiao_fw_busy;
+
+    if(d.log && d.log.length) document.getElementById('logbox').textContent = d.log.join('\n');
+    if(document.getElementById('tab-fleet').classList.contains('active')) syncIframe();
+  }catch(e){}
+}
+
+initBatch();
+refreshPorts();
+poll();
+refreshFleet();
+setInterval(poll, 450);
+setInterval(refreshFleet, 2000);
+</script>
+</body>
+</html>

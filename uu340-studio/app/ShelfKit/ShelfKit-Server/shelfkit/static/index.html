@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>ShelfKit</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23f2f2ec'/%3E%3Cpath d='M1 1h6v2H1zM1 4h4v1H1z' fill='%231c1e20'/%3E%3Cpath d='M1 6h3v1H1z' fill='%23c4141c'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    /* Pick the theme before the first paint: ?theme=dark|light wins (handy for a
+     * screenshot or a link), then the saved choice, then whatever the OS prefers.
+     * app.js only owns the switch and writes the choice back. */
+    (function () {
+      var theme = "light";
+      var forced = null;
+      try {
+        forced = new URLSearchParams(location.search).get("theme");
+      } catch (err) {
+        /* very old browser: no URLSearchParams */
+      }
+      try {
+        var saved = localStorage.getItem("shelfkit-theme");
+        if (saved === "light" || saved === "dark") {
+          theme = saved;
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          theme = "dark";
+        }
+      } catch (err) {
+        /* private mode / storage disabled: fall back to light */
+      }
+      if (forced === "dark" || forced === "light") theme = forced;   // not persisted
+      document.documentElement.dataset.theme = theme;
+      try {   // the sidebar folded to icons (app.js owns the button)
+        if (localStorage.getItem("shelfkit-side") === "rail") document.documentElement.dataset.side = "rail";
+      } catch (err) {
+        /* no storage: the full sidebar */
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div class="shell">
+  <aside class="sidebar">
+    <div class="side-top">
+      <a class="brand" href="#fleet" id="brand" aria-label="ShelfKit, go to the fleet">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-name">ShelfKit</span>
+      </a>
+      <button type="button" class="side-toggle" id="side-toggle" aria-pressed="false"
+              aria-label="Fold the menu to icons" title="Fold the menu to icons (Ctrl+B)"><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path class="side-chev" d="m15.5 10-2 2 2 2"/></svg></button>
+    </div>
+
+    <nav class="nav" id="nav" aria-label="Screens">
+      <a href="#fleet" data-screen="fleet"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="nav-label">Fleet</span></a>
+      <a href="#queue" data-screen="queue"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg><span class="nav-label">Queue</span><span class="count" id="nav-queue" hidden></span></a>
+      <a href="#logs" data-screen="logs"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span class="nav-label">Logs</span></a>
+      <a href="#diagnostics" data-screen="diagnostics"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span class="nav-label">Diagnostics</span></a>
+      <hr class="nav-rule">
+      <a href="#templates" data-screen="templates"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7M8.5 11h4"/><rect x="8.5" y="14.5" width="7" height="3" rx="0.5" stroke-dasharray="1.6 1.6"/></svg><span class="nav-label">Templates</span></a>
+      <a href="#apps" data-screen="apps"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span class="nav-label">Apps</span></a>
+      <a href="#develop" data-screen="develop"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg><span class="nav-label">Develop</span></a>
+      <a href="#flash" data-screen="flash"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg><span class="nav-label">Flash</span><span class="mark s-sending" id="nav-flash" hidden></span></a>
+      <a href="#hub" data-screen="hub"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg><span class="nav-label">Hubs</span></a>
+      <div class="nav-group" id="nav-shelves-group" hidden>
+        <hr class="nav-rule">
+        <span class="nav-title">Shelves</span>
+        <div id="nav-shelves"></div>
+      </div>
+      <span class="nav-spacer"></span>
+      <hr class="nav-rule">
+      <a href="#settings" data-screen="settings"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="nav-label">Settings</span></a>
+    </nav>
+
+    <div class="side-foot">
+      <a class="link-state" id="link-state" href="#hub">
+        <span class="mark" id="link-mark"></span><span id="link-text">Hub</span>
+      </a>
+      <p id="status" class="status" role="status">Connecting to the server</p>
+    </div>
+  </aside>
+
+  <div class="transfer" id="transfer" hidden>
+    <div class="transfer-fill" id="transfer-fill"></div>
+  </div>
+
+  <main id="screens">
+
+    <!-- Fleet -->
+    <section class="screen" data-screen="fleet" aria-labelledby="fleet-headline">
+      <div class="fleet-head">
+        <div class="headline">
+          <h1 id="fleet-headline">Reading the shelf</h1>
+          <p id="fleet-subline" class="subline"></p>
+        </div>
+        <button id="fleet-open-hub" class="primary" type="button" hidden>Open the hub port</button>
+      </div>
+
+      <div class="toolbar">
+        <input id="fleet-search" class="search" type="search" placeholder="Find an ID, alias or note"
+               aria-label="Find a tag" spellcheck="false">
+        <div class="filters" id="fleet-filters" role="group" aria-label="Show tags by status"></div>
+        <span class="grow"></span>
+        <div class="segmented" id="wall-size" role="group" aria-label="Tag size on the shelf">
+          <button type="button" data-size="large" title="One and a half times the panel">150 %</button>
+          <button type="button" data-size="full" title="One panel pixel per screen pixel">100 %</button>
+          <button type="button" data-size="medium" title="Three quarters">75 %</button>
+          <button type="button" data-size="half" title="Half">50 %</button>
+          <button type="button" data-size="small" title="A third: fits the most tags">33 %</button>
+        </div>
+        <div class="segmented" id="fleet-view" role="group" aria-label="Fleet layout">
+          <button type="button" data-view="wall">Shelf</button>
+          <button type="button" data-view="table">Table</button>
+        </div>
+      </div>
+
+      <div id="fleet-wall" class="wall"></div>
+
+      <div id="fleet-table-wrap" class="table-wrap" hidden>
+        <table class="grid" id="fleet-table">
+          <thead>
+            <tr>
+              <th class="pick"><input type="checkbox" id="fleet-all" aria-label="Select every tag shown"></th>
+              <th data-sort="hex"><button type="button">Tag</button></th>
+              <th data-sort="alias"><button type="button">Alias</button></th>
+              <th data-sort="status"><button type="button">Status</button></th>
+              <th data-sort="seen"><button type="button">Heard</button></th>
+              <th data-sort="battery"><button type="button">Battery</button></th>
+              <th data-sort="push"><button type="button">On the glass</button></th>
+              <th data-sort="shelf"><button type="button">Shelf</button></th>
+            </tr>
+          </thead>
+          <tbody id="fleet-rows"></tbody>
+        </table>
+      </div>
+
+      <p class="nomatch" id="fleet-nomatch" hidden>No tag matches this search and filter.</p>
+
+      <div class="empty-wall" id="fleet-empty" hidden>
+        <div class="empty-rail"></div>
+        <p>A new tag appears below at its first check-in. That can take five minutes, or tap it with a
+          phone. With older hub firmware it joins the shelf by itself.</p>
+      </div>
+
+      <details class="nearby" id="fleet-nearby" hidden>
+        <summary id="nearby-title"></summary>
+        <p class="hint">Your hubs heard these tags but don't answer them. Add a tag only if it is yours: it
+          could be your neighbour's.</p>
+        <ul id="nearby-list"></ul>
+      </details>
+
+      <div class="fleet-foot">
+        <button id="fleet-forget-stale" class="quiet" type="button"
+                title="Deletes the server's record of each tag not heard for 15 minutes. A tag that checks in again comes back.">Forget tags silent for 15 minutes</button>
+      </div>
+
+      <div class="bulkbar" id="fleet-bulk" hidden>
+        <span id="fleet-selected"></span>
+        <button id="bulk-template" type="button">Apply template</button>
+        <button id="bulk-service" type="button">Send service labels</button>
+        <button id="bulk-nfc" type="button"
+                title="Make each tag's NFC chip open its own page: the address in Settings > Tag pages for phones, then /tag/ and the tag's ID">Write NFC links</button>
+        <button id="bulk-flash" type="button"
+                title="Update every selected tag to the newest firmware in Release/ for its own board. Each starts at that tag's next check-in, one at a time. Tags that are up to date are skipped. For a specific version, open the tag.">Update firmware</button>
+        <button id="bulk-forget" class="danger" type="button">Forget</button>
+        <span class="grow"></span>
+        <button id="bulk-clear" class="quiet" type="button">Clear selection</button>
+      </div>
+    </section>
+
+    <!-- Queue -->
+    <section class="screen" data-screen="queue" aria-labelledby="queue-title" hidden>
+      <div class="screen-head">
+        <h1 id="queue-title">Queue</h1>
+        <p class="screen-note">A tag only listens for a few seconds after it checks in, so each
+          command waits here for that moment.</p>
+        <span class="grow"></span>
+        <button id="queue-cancel" type="button" disabled>Cancel all</button>
+      </div>
+      <div class="table-wrap" id="queue-wrap">
+        <table class="grid queue-table">
+          <thead>
+            <tr><th>State</th><th>Tag</th><th>Command</th><th>Detail</th><th>Queued</th><th></th></tr>
+          </thead>
+          <tbody id="queue-rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="queue-empty">Nothing is queued. Images, firmware and other commands
+        you send to a tag appear here.</p>
+    </section>
+
+    <!-- Logs -->
+    <section class="screen" data-screen="logs" aria-labelledby="logs-title" hidden>
+      <div class="screen-head">
+        <h1 id="logs-title">Logs</h1>
+        <label class="inline">Tag <select id="logs-tag"><option value="">All tags</option></select></label>
+        <label class="inline">Event <select id="logs-event"><option value="">All events</option></select></label>
+        <label class="check"><input id="logs-sync" type="checkbox"> Show check-ins</label>
+      </div>
+      <div class="table-wrap" id="logs-wrap">
+        <table class="grid logs-table">
+          <thead>
+            <tr><th>Time</th><th>Tag</th><th>Alias</th><th>Event</th><th>Detail</th><th>Count</th></tr>
+          </thead>
+          <tbody id="logs-rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="logs-empty" hidden>No events match. The server records pushes, failures,
+        boots and port changes here, and keeps them across restarts.</p>
+    </section>
+
+    <!-- Diagnostics: the whole fleet compared, or one tag looked at closely -->
+    <section class="screen" data-screen="diagnostics" data-mode="tag" aria-labelledby="diag-title" hidden>
+      <div class="screen-head diag-head">
+        <h1 id="diag-title">Diagnostics</h1>
+        <div class="segmented" id="diag-mode" role="group" aria-label="What to look at">
+          <button type="button" data-mode="fleet" title="Every tag side by side: battery, drain, check-ins, firmware">Fleet</button>
+          <button type="button" data-mode="tag" title="One tag looked at closely">One tag</button>
+        </div>
+        <label class="diag-fleet-only diag-field">Period
+          <select id="dfl-period">
+            <option value="1">Last 24 hours</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+        </label>
+        <label class="diag-fleet-only diag-field">Shelf
+          <select id="dfl-shelf"><option value="">All shelves</option></select>
+        </label>
+        <div class="tag-pick diag-pick diag-tag-only">
+          <button id="diag-prev" class="tag-step" type="button" aria-label="Previous tag"
+                  title="Previous tag on the shelf"></button>
+          <label class="tag-select" title="Show another tag">
+            <span id="diag-id" class="inspector-id"></span>
+            <span id="diag-alias" class="inspector-alias"></span>
+            <span class="tag-chevron" aria-hidden="true"></span>
+            <select id="diag-pick" aria-label="Show another tag"></select>
+          </label>
+          <button id="diag-next" class="tag-step next" type="button" aria-label="Next tag"
+                  title="Next tag on the shelf"></button>
+        </div>
+        <span class="grow"></span>
+        <span id="dfl-updated" class="dim diag-fleet-only"></span>
+        <button id="diag-inspect" class="diag-tag-only" type="button"
+                title="Open the side panel for this tag: its name, firmware and commands">Tag details</button>
+      </div>
+
+      <p class="empty" id="diag-empty" hidden>No tag has checked in yet. Diagnostics appear
+        here once the hub hears one.</p>
+
+      <!-- Fleet: every tag side by side (diag.js, /api/diag/fleet) -->
+      <div class="dfl" id="diag-fleet" hidden>
+        <div class="dfl-kpis" id="dfl-kpis"></div>
+
+        <section class="diag-panel" aria-labelledby="dfl-att-title">
+          <div class="diag-panel-head">
+            <h2 id="dfl-att-title">Needs attention</h2>
+            <span id="dfl-att-count" class="dim"></span>
+          </div>
+          <ul class="dfl-att" id="dfl-att"></ul>
+          <p class="hint" id="dfl-att-none" hidden>Nothing needs you: every tag is checking in,
+            no battery is low and no push failed.</p>
+        </section>
+
+        <div class="dfl-pair">
+          <section class="diag-panel" aria-labelledby="dfl-batt-title">
+            <div class="diag-panel-head">
+              <h2 id="dfl-batt-title">Battery now</h2>
+              <span class="dim" id="dfl-batt-note"></span>
+            </div>
+            <div class="dfl-bars" id="dfl-batt"></div>
+          </section>
+          <section class="diag-panel" aria-labelledby="dfl-drain-title">
+            <div class="diag-panel-head">
+              <h2 id="dfl-drain-title">Drain per day</h2>
+              <span class="dim" id="dfl-drain-note"></span>
+            </div>
+            <div class="dfl-bars" id="dfl-drain"></div>
+          </section>
+        </div>
+
+        <section class="diag-panel" aria-labelledby="dfl-fw-title">
+          <div class="diag-panel-head">
+            <h2 id="dfl-fw-title">Firmware</h2>
+            <span class="hint">Each stretch a tag ran one version, from 30 minutes after the
+              update, to see what a release does to the battery and the radio.</span>
+          </div>
+          <div class="dfl-fw-mix" id="dfl-fw-mix" aria-hidden="true"></div>
+          <div class="table-wrap">
+            <table class="grid dfl-table">
+              <thead><tr><th>Version</th><th>Tags</th><th>Median drain</th><th>Median current</th>
+                <th>Check-ins missed</th><th>Pushes failed</th><th>First seen</th></tr></thead>
+              <tbody id="dfl-fw"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="diag-panel" aria-labelledby="dfl-heat-title">
+          <div class="diag-panel-head">
+            <h2 id="dfl-heat-title">Check-ins, last 24 hours</h2>
+            <span class="hint" id="dfl-heat-note"></span>
+          </div>
+          <div class="table-wrap"><div class="dfl-heat" id="dfl-heat"></div></div>
+          <div class="dfl-legend" aria-hidden="true">
+            <span><i class="dh0"></i>All heard</span>
+            <span><i class="dh1"></i>1 missed</span>
+            <span><i class="dh2"></i>2 or more missed</span>
+            <span><i class="dh3"></i>Silent the whole hour</span>
+            <span><i class="dhx"></i>Nobody listening (server or hub off)</span>
+          </div>
+        </section>
+
+        <section class="diag-panel" aria-labelledby="dfl-all-title">
+          <div class="diag-panel-head">
+            <h2 id="dfl-all-title">All tags</h2>
+            <span class="hint">Click a column to sort. Click a tag for its own diagnostics.</span>
+            <span class="grow"></span>
+            <div class="segmented" id="dfl-filter" role="group" aria-label="Which tags">
+              <button type="button" data-filter="all">All</button>
+              <button type="button" data-filter="alert">Needs attention</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="grid dfl-table dfl-tags">
+              <thead><tr id="dfl-head"></tr></thead>
+              <tbody id="dfl-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <p class="hint">Drain and current come from the CR2450 discharge curve, read off a
+          trend line through the readings; the cell's voltage is nearly flat for most of its life,
+          so treat them as rough. Hours in which the server heard no tag at all count as neither
+          heard nor missed.</p>
+      </div>
+
+      <div class="diag" id="diag-body">
+        <div class="diag-main">
+          <section class="diag-panel diag-glance" aria-label="This tag at a glance">
+            <span class="glass diag-glass" id="diag-glass"></span>
+            <div class="diag-glance-body">
+              <div class="diag-glance-head">
+                <span class="state-line"><span class="mark" id="diag-mark"></span><span id="diag-state"></span></span>
+                <span class="dim" id="diag-where"></span>
+              </div>
+              <div class="dfl-kpis diag-figures" id="diag-figures"></div>
+            </div>
+          </section>
+          <section class="diag-panel" aria-labelledby="diag-batt-title">
+            <div class="diag-panel-head">
+              <h2 id="diag-batt-title">Battery voltage</h2>
+              <select id="diag-range" aria-label="Period">
+                <option value="run">This measurement</option>
+                <option value="fw" title="From 30 minutes after the tag's current firmware first reported: the cell recovers from the update meanwhile">This firmware</option>
+                <option value="1">Last 24 hours</option>
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="0">All readings</option>
+              </select>
+              <label class="check" title="The middle half of the other tags' voltage change over the same time, started at this tag's first reading">
+                <input id="diag-band" type="checkbox"> Fleet band</label>
+              <span id="diag-readout" class="diag-readout" aria-hidden="true"></span>
+              <span class="grow"></span>
+              <span class="yrange">
+                <button id="diag-yrange" type="button" aria-expanded="false" aria-controls="diag-voltage-scale"
+                        title="Set the lowest and highest voltage the plot shows">Y range: auto</button>
+                <form class="voltage-scale" id="diag-voltage-scale" novalidate hidden>
+                  <span class="voltage-title">Voltage axis (V)</span>
+                  <label>Min <input name="min" type="number" min="0" max="10" step="any" inputmode="decimal" placeholder="Auto" aria-label="Minimum voltage in volts"></label>
+                  <label>Max <input name="max" type="number" min="0" max="10" step="any" inputmode="decimal" placeholder="Auto" aria-label="Maximum voltage in volts"></label>
+                  <span class="voltage-error" role="status"></span>
+                  <span class="voltage-actions">
+                    <button type="button" class="quiet voltage-auto">Auto scale</button>
+                    <button type="submit" class="primary">Apply</button>
+                  </span>
+                </form>
+              </span>
+              <button id="diag-zoom" type="button" disabled>Zoom to selection</button>
+              <button id="diag-unzoom" class="quiet" type="button" hidden>Reset zoom</button>
+              <button id="diag-clear" class="quiet" type="button" disabled>Clear selection</button>
+            </div>
+            <div class="diag-plot" id="diag-plot">
+              <svg id="diag-chart" class="diag-chart" role="img"
+                   aria-label="Battery voltage over time. Drag across it to measure a stretch."></svg>
+            </div>
+            <div class="diag-grip" id="diag-plot-grip" role="separator" aria-orientation="horizontal"
+                 tabindex="0" aria-label="Height of the battery plot"
+                 aria-valuemin="200" aria-valuemax="1400"
+                 title="Drag to resize the plot. Double-click for the default height."></div>
+            <p class="hint">Drag across the plot to measure a stretch of it. Click the plot to
+              drop the selection.</p>
+            <div class="diag-stat-cols">
+              <div>
+                <h3 id="diag-stats-title" class="diag-stats-title">Whole period</h3>
+                <dl class="facts diag-stats" id="diag-stats"></dl>
+              </div>
+              <div id="diag-prev" hidden>
+                <h3 id="diag-prev-title" class="diag-stats-title"></h3>
+                <dl class="facts diag-stats" id="diag-prev-stats"></dl>
+              </div>
+            </div>
+            <p class="hint" id="diag-stats-note" hidden></p>
+          </section>
+
+          <!-- More diagnostics go here: one <section class="diag-panel"> each. -->
+          <div class="diag-panels">
+            <section class="diag-panel wide" aria-labelledby="diag-cmp-title">
+              <div class="diag-panel-head">
+                <h2 id="diag-cmp-title">Compared with the fleet</h2>
+                <span class="hint">Each dot is one tag over the last 7 days; the ringed one is this tag.</span>
+              </div>
+              <div class="diag-cmp" id="diag-cmp"></div>
+            </section>
+            <section class="diag-panel wide" aria-labelledby="diag-ci-title">
+              <div class="diag-panel-head">
+                <h2 id="diag-ci-title">Check-ins, last 24 hours</h2>
+                <span class="hint" id="diag-ci-note"></span>
+              </div>
+              <div class="diag-ci" id="diag-ci" role="img"></div>
+              <div class="diag-ci-axis" id="diag-ci-axis" aria-hidden="true"></div>
+            </section>
+            <section class="diag-panel wide" aria-labelledby="diag-push-title">
+              <div class="diag-panel-head">
+                <h2 id="diag-push-title">Pushes and commands</h2>
+                <span class="hint">The last 30 days. Waited: from queued until the tag checked in.</span>
+              </div>
+              <div class="table-wrap">
+                <table class="grid dfl-table">
+                  <thead><tr><th>Queued</th><th>What</th><th>Waited for the tag</th><th>Transfer</th><th>Result</th></tr></thead>
+                  <tbody id="diag-pushes"></tbody>
+                </table>
+              </div>
+              <p class="hint" id="diag-push-none" hidden>Nothing was queued for this tag in the last
+                30 days. (The server keeps this history from this version on.)</p>
+            </section>
+          </div>
+        </div>
+
+        <section class="diag-panel diag-tag" aria-labelledby="diag-facts-title">
+          <h2 id="diag-facts-title">Tag</h2>
+          <dl class="facts" id="diag-facts"></dl>
+        </section>
+
+        <div class="diag-split" id="diag-split" role="separator" aria-orientation="vertical"
+             tabindex="0" aria-label="Width of the log" aria-valuemin="280" aria-valuemax="1000"
+             title="Drag to resize the log. Double-click for the default width."></div>
+
+        <section class="diag-panel diag-log" aria-labelledby="diag-log-title">
+          <div class="diag-panel-head">
+            <h2 id="diag-log-title">Log</h2>
+            <span id="diag-log-count" class="dim"></span>
+            <span class="grow"></span>
+            <select id="diag-event" aria-label="Event"><option value="">All events</option></select>
+            <label class="check"><input id="diag-sync" type="checkbox"> Check-ins</label>
+          </div>
+          <div class="diag-log-wrap" id="diag-log-wrap">
+            <table class="grid logs-table diag-log-table">
+              <thead>
+                <tr><th>Time</th><th>Event</th><th>Detail</th><th></th></tr>
+              </thead>
+              <tbody id="diag-rows"></tbody>
+            </table>
+          </div>
+          <p class="empty" id="diag-log-empty" hidden></p>
+        </section>
+      </div>
+    </section>
+
+    <!-- Hubs -->
+    <section class="screen" data-screen="hub" aria-labelledby="hub-title" hidden>
+      <div class="screen-head">
+        <h1 id="hub-title">Hubs</h1>
+        <p class="screen-note" id="hubs-summary"></p>
+        <span class="grow"></span>
+        <button id="copy-logs" class="quiet" type="button">Copy logs</button>
+        <a id="save-log" class="button quiet" href="/api/log" download="shelfkit-log.txt">Save log</a>
+        <button id="hubs-connect" type="button"
+                title="Open every enabled hub, check that it answers, and reset it if it doesn't">Connect all</button>
+        <button id="hubs-add" class="primary" type="button"
+                title="Pick the serial port of a hub and open it. Several hubs can run side by side.">Add hub</button>
+      </div>
+
+      <div class="hubs">
+        <nav class="hubs-list" aria-label="Hubs and ports">
+          <button type="button" class="hubs-item" data-view="all">
+            <span class="hubs-icon" aria-hidden="true"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>
+            <span class="hubs-text"><span>All hubs</span><span class="hubs-sub">Overview</span></span>
+          </button>
+          <span class="nav-title" id="hubs-count">Hubs</span>
+          <div id="hubs-hubs" class="hubs-group"></div>
+          <span class="nav-title" id="hubs-debug-title">Debug ports</span>
+          <div id="hubs-debug" class="hubs-group"></div>
+        </nav>
+
+        <div class="hubs-body">
+          <div id="hubs-overview" class="hubs-overview">
+            <div class="hubs-heading">
+              <h2>All hubs</h2>
+              <p class="dim">Every hub and debug port together</p>
+            </div>
+            <div class="tiles" id="hubs-tiles"></div>
+
+            <section class="hubs-block" aria-labelledby="hubs-per-title">
+              <h3 id="hubs-per-title">Per hub</h3>
+              <div class="table-wrap">
+                <table class="grid hubs-table">
+                  <thead>
+                    <tr><th>Hub</th><th>Type</th><th>Port</th><th class="num">Tags</th><th class="num">Silent</th><th>Status</th><th><span class="visually-hidden">Enable or disable</span></th></tr>
+                  </thead>
+                  <tbody id="hubs-rows"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <div class="hubs-two">
+              <section class="hubs-block" aria-labelledby="hubs-att-title">
+                <h3 id="hubs-att-title">Needs attention</h3>
+                <div id="hubs-attention" class="hubs-lines"></div>
+              </section>
+              <section class="hubs-block" aria-labelledby="hubs-act-title">
+                <h3 id="hubs-act-title">Recent activity</h3>
+                <div id="hubs-activity" class="hubs-lines"></div>
+                <button id="hubs-console" class="link" type="button">Open the hub console</button>
+              </section>
+            </div>
+          </div>
+
+          <div id="hub-detail" class="hub-detail" hidden>
+            <div class="hub-card">
+              <span class="hub-avatar" aria-hidden="true"><svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></span>
+              <div class="hub-card-text">
+                <h2 id="hub-name"></h2>
+                <span id="hub-sub" class="dim"></span>
+              </div>
+              <span id="hub-pill" class="pill"></span>
+              <button id="hub-enable" type="button"></button>
+              <button id="hub-rename" type="button"
+                      title="Give this hub a name of your own">Rename</button>
+              <button id="hub-port" type="button"
+                      title="Move it to another serial port">Change port</button>
+              <button id="hub-remove" class="danger" type="button"
+                      title="Close the port and forget it and its GPIO pins. Tags, aliases and the queue stay.">Remove hub</button>
+            </div>
+
+            <div class="tabs" id="hub-tabs" role="tablist" aria-label="Hub details">
+              <button type="button" role="tab" data-tab="overview">Overview</button>
+              <button type="button" role="tab" data-tab="console">Console</button>
+              <button type="button" role="tab" data-tab="panel" id="hub-tab-panel">Hub panel</button>
+            </div>
+
+            <div class="hub-tab" data-hubtab="overview">
+              <div class="rows" id="hub-rows"></div>
+              <section class="hub-section" id="hub-caps-section" aria-labelledby="caps-title">
+                <h3 id="caps-title">Firmware features</h3>
+                <p class="dim" id="hub-banner"></p>
+                <dl class="facts" id="hub-caps"></dl>
+                <p class="hint">Read from the banner the hub prints when it starts. Press Reset on the
+                  Console tab if these say unknown.</p>
+              </section>
+            </div>
+
+            <div class="hub-tab" data-hubtab="console" hidden>
+              <div id="panes" class="panes"></div>
+            </div>
+
+            <div class="hub-tab" data-hubtab="panel" hidden>
+              <section class="hub-section hub-display" aria-labelledby="display-title">
+                <h3 id="display-title">The hub's own panel</h3>
+                <p id="display-warning" class="warning" hidden></p>
+                <label class="check">
+                  <input id="display-enabled" type="checkbox">
+                  List the connected tags on the hub's panel
+                </label>
+                <p class="hint">The panel is drawn landscape. Pick the size of the board the hub runs on:
+                  with the wrong one the panel shows garbage or nothing, and the radio keeps working.
+                  The 2.2" one needs hub firmware 1.2.0-86.</p>
+                <div class="display-fields">
+                  <label class="field-inline">Panel
+                    <select id="display-panel">
+                      <option value="auto">Built into the hub</option>
+                      <option value="2.6">2.6" · 296 × 152 (Europa board)</option>
+                      <option value="2.2">2.2" · 212 × 104 (Callisto board)</option>
+                    </select>
+                  </label>
+                  <label class="field-inline">Title
+                    <input id="display-title-input" maxlength="24" spellcheck="false">
+                  </label>
+                  <label class="field-inline">Drop a tag after (seconds)
+                    <input id="display-timeout" type="number" min="1" step="30">
+                  </label>
+                  <label class="field-inline">Shortest redraw gap (seconds)
+                    <input id="display-interval" type="number" min="1" step="10">
+                  </label>
+                  <label class="field-inline">Turn the picture
+                    <select id="display-rotate">
+                      <option value="90">90° (default)</option>
+                      <option value="270">270° (if it shows upside down)</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="check">
+                  <input id="display-alias" type="checkbox">
+                  Print each tag's alias next to its ID
+                </label>
+                <label class="check">
+                  <input id="display-stats" type="checkbox">
+                  Add a footer line with the server's CPU, RAM, disk and uptime
+                </label>
+                <div class="display-fields">
+                  <label class="field-inline">Redraw for fresh stats every (minutes, 0 = only when tags change)
+                    <input id="display-stats-interval" type="number" min="0" step="5">
+                  </label>
+                </div>
+                <div class="row">
+                  <button id="display-refresh" type="button">Redraw now</button>
+                  <span id="display-result" class="hint"></span>
+                </div>
+                <p class="hint">Each redraw takes about 25 seconds. A tag that checks in meanwhile gets its
+                  queued changes at its next check-in instead. Keep the drop time above 600 seconds if any tag has a weak link.</p>
+                <div id="display-shown" class="shown-ids"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flash -->
+    <section class="screen" data-screen="flash" aria-labelledby="flash-title" hidden>
+      <div class="screen-head">
+        <h1 id="flash-title">Flash</h1>
+        <p class="screen-note">Put firmware on a tag or the hub, with the USB debugger, the
+          RP2350 AXSDB (or a Raspberry Pi's own pins), or the serial bootloader.</p>
+      </div>
+
+      <div class="flash">
+        <form id="flash-form" class="flash-setup" novalidate>
+          <fieldset class="field">
+            <legend>Method</legend>
+            <div class="segmented radios" id="flash-method">
+              <label><input type="radio" name="flash-method" value="debugger"><span>USB debugger</span></label>
+              <label><input type="radio" name="flash-method" value="rp2350"><span>RP2350 AXSDB</span></label>
+              <label id="flash-method-gpio" hidden><input type="radio" name="flash-method" value="gpio"><span>Raspberry Pi GPIO</span></label>
+              <label><input type="radio" name="flash-method" value="serial"><span>Serial bootloader</span></label>
+            </div>
+            <p class="hint" id="flash-method-hint"></p>
+          </fieldset>
+
+          <label class="field">Firmware file
+            <select id="flash-file"></select>
+          </label>
+          <dl class="facts flash-version" id="flash-version" aria-live="polite"></dl>
+
+          <label class="field" id="flash-pane-field">Serial port
+            <select id="flash-pane"></select>
+          </label>
+
+          <label class="check" id="flash-partial-field" hidden>
+            <input id="flash-partial" type="checkbox">
+            Erase the bootloader as well
+          </label>
+
+          <p id="flash-warning" class="warning"></p>
+
+          <div class="row">
+            <button id="flash-start" class="primary" type="submit">Start flashing</button>
+            <button id="flash-cancel" type="button" hidden>Stop</button>
+          </div>
+        </form>
+
+        <div class="flash-status" aria-live="polite">
+          <h2 id="flash-result">Ready</h2>
+          <p id="flash-sub" class="hint"></p>
+          <ol id="flash-steps" class="steps"></ol>
+          <p id="flash-error" class="warning" hidden></p>
+          <details class="tool" id="flash-log-wrap">
+            <summary>Output</summary>
+            <div id="flash-log" class="log" tabindex="0" role="log" aria-label="Flash output"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Templates (drawn by templates.js) -->
+    <section class="screen" data-screen="templates" aria-labelledby="templates-title" hidden>
+      <div id="templates-root"></div>
+    </section>
+
+    <!-- Apps (drawn by apps.js) -->
+    <section class="screen" data-screen="apps" id="apps" aria-labelledby="apps-title" hidden>
+      <div class="screen-head apps-head">
+        <button type="button" id="apps-all" class="quiet apps-all" aria-label="All apps">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <h1 id="apps-title">Apps</h1>
+          <span class="apps-legend" aria-hidden="true">
+            <span><i class="key is-run"></i>Running</span>
+            <span><i class="key is-idle"></i>Not running</span>
+          </span>
+          <span class="grow"></span>
+          <a class="button quiet" href="/inkapps.html">Layout playground</a>
+          <button id="apps-reload" type="button"
+                  title="Import every app in inkapps/ again, to pick up changes to their files">Reload apps</button>
+          <button id="apps-install" type="button" title="Install an app from a git repository, such as one on GitHub">Install from link</button>
+          <button id="apps-new" type="button" class="primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New app</button>
+      </div>
+      <div id="apps-home">
+        <p class="screen-note">Small programs that draw a tag's screen and answer its NFC link. A tag
+          runs one app at a time, and every change reaches it at its next check-in. Drag to
+          rearrange, drop an app on another to group them, and right-click or hold an app for options.</p>
+        <p id="apps-problem" class="warning" hidden></p>
+        <div class="apps-grid" id="apps-grid" aria-label="Apps"></div>
+        <section class="apps-disabled" id="apps-disabled" aria-labelledby="apps-dis-title">
+          <div class="apps-dis-head">
+            <h2 id="apps-dis-title">Disabled</h2>
+            <span class="hint" id="apps-dis-count"></span>
+            <span class="grow"></span>
+            <span class="hint" id="apps-sort-label">Sort by</span>
+            <span class="apps-seg" role="group" aria-labelledby="apps-sort-label">
+              <button type="button" id="apps-sort-name" aria-pressed="true">Name</button>
+              <button type="button" id="apps-sort-date" aria-pressed="false">Install date</button>
+            </span>
+            <button type="button" id="apps-sort-dir" class="quiet" title="Reverse the order">A to Z</button>
+          </div>
+          <div class="apps-grid" id="apps-dis-grid"></div>
+        </section>
+      </div>
+      <div class="apps-detail" id="apps-detail" hidden>
+        <nav class="apps-rail" id="apps-rail" aria-label="Installed apps"></nav>
+        <div class="apps-page" id="apps-page"></div>
+      </div>
+
+      <div class="apps-scrim" id="apps-group" hidden>
+        <div class="apps-panel" id="apps-group-panel" role="dialog" aria-label="Group">
+          <input type="text" id="apps-group-name" class="apps-group-name" maxlength="40" aria-label="Group name">
+          <div class="apps-grid" id="apps-group-grid"></div>
+          <p class="hint">Drag an app out of the box to take it out of the group.</p>
+        </div>
+      </div>
+      <div class="apps-scrim" id="apps-wizard" hidden>
+        <div class="apps-panel apps-wizard" id="apps-wizard-panel" role="dialog" aria-modal="true"
+             aria-labelledby="wiz-heading"></div>
+      </div>
+      <div class="apps-scrim apps-sheet" id="apps-sheet" hidden>
+        <div class="apps-sheet-body" role="dialog" aria-modal="true"></div>
+      </div>
+      <div class="apps-menu" id="apps-menu" role="menu" hidden></div>
+      <div class="apps-toast" id="apps-toast" role="status" hidden></div>
+    </section>
+
+    <!-- Settings -->
+    <!-- Develop (drawn by develop.js) -->
+    <section class="screen" data-screen="develop" id="develop" aria-labelledby="dev-title" hidden>
+      <div class="screen-head dev-head">
+        <h1 id="dev-title">Develop</h1>
+        <label class="dev-pick"><span class="visually-hidden">App</span>
+          <select id="dev-app" aria-label="App to work on"></select></label>
+        <span class="dev-dirty" id="dev-dirty" role="status"></span>
+        <span class="spacer"></span>
+        <button id="dev-layout" type="button" class="dev-layout-btn" aria-pressed="false"
+                title="Agent beside the code; only the editor scrolls"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 3h11v10h-11zM9.5 3v10M11 6h1.2M11 8h1.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Side by side</span></button>
+        <button id="dev-discard" type="button" disabled>Discard</button>
+        <button id="dev-save" class="primary" type="button" disabled title="Ctrl+S">Save and reload</button>
+      </div>
+      <p class="dev-bad dev-app-error" id="dev-app-error" hidden></p>
+      <div class="dev-body">
+        <div class="dev-main">
+          <div class="dev-chat" id="dev-chat">
+          <form class="dev-prompt" id="dev-prompt">
+            <textarea id="dev-ask" rows="2" placeholder="Describe what to build or change…"
+              aria-label="Describe what to build or change"></textarea>
+            <div class="dev-prompt-foot">
+              <span class="dev-sees"><span class="dev-sees-label">The AI sees</span><span id="dev-sees"></span></span>
+              <span class="spacer"></span>
+              <kbd title="Send with Ctrl+Enter; Ctrl+K jumps here">Ctrl+Enter</kbd>
+              <span id="dev-ai"></span>
+              <button class="primary" id="dev-send" type="submit">Send</button>
+            </div>
+          </form>
+          <section class="dev-agent" id="dev-agent" aria-label="Agent" aria-live="polite"></section>
+          </div>
+          <div class="tabs" id="dev-tabs" role="tablist" aria-label="Develop sections">
+            <button type="button" role="tab" data-tab="code">Code</button>
+            <button type="button" role="tab" data-tab="virtual">Virtual tag</button>
+            <button type="button" role="tab" data-tab="phone" hidden>Phone</button>
+            <button type="button" role="tab" data-tab="settings">Settings</button>
+            <button type="button" role="tab" data-tab="versions">Versions</button>
+            <button type="button" role="tab" data-tab="debug">Debug</button>
+          </div>
+          <div id="dev-pane" class="dev-pane"></div>
+          <aside class="app-glass dev-virtual" id="dev-virtual" aria-label="Virtual tag" hidden></aside>
+        </div>
+        <div class="dev-grip" id="dev-grip" role="separator" aria-orientation="vertical" tabindex="0"
+             aria-label="Width of the agent column (drag, or arrow keys)"></div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="settings" aria-labelledby="settings-title" hidden>
+      <div class="screen-head">
+        <h1 id="settings-title">Settings</h1>
+        <p class="screen-note">Saved on this computer with the rest of ShelfKit's data, so every
+          browser that opens the page sees the same values.</p>
+      </div>
+
+      <div class="settings-layout">
+      <div class="tabs settings-nav" id="settings-tabs" role="tablist" aria-label="Settings sections"
+           aria-orientation="vertical">
+        <button type="button" role="tab" data-tab="general">General</button>
+        <button type="button" role="tab" data-tab="phones">Tag pages for phones</button>
+        <button type="button" role="tab" data-tab="axsdb">USB debugger</button>
+        <button type="button" role="tab" data-tab="gpio" id="settings-gpio-tab" hidden>Raspberry Pi GPIO</button>
+        <button type="button" role="tab" data-tab="aliases">Aliases and shelves</button>
+        <button type="button" role="tab" data-tab="smarthome">Smart home</button>
+        <button type="button" role="tab" data-tab="ai">AI services</button>
+        <button type="button" role="tab" data-tab="develop">Develop</button>
+      </div>
+
+      <div class="settings-body">
+      <form id="settings-form" class="settings" novalidate>
+        <section class="setting-group" data-tab="general" aria-labelledby="set-timing">
+          <h2 id="set-timing">When a tag counts as quiet</h2>
+          <p class="hint">Tags check in about every 2 minutes, slow to 5 when idle, and to 10 on a
+            weak link. Keep these above those rates or healthy tags will look quiet.</p>
+          <div class="setting-fields">
+            <label>Late after (minutes)
+              <input id="set-late" type="number" min="1" max="120" step="0.5" inputmode="decimal">
+            </label>
+            <label>Silent after (minutes)
+              <input id="set-silent" type="number" min="2" max="240" step="0.5" inputmode="decimal">
+            </label>
+            <label>Offer to forget after (minutes)
+              <input id="set-forget" type="number" min="5" max="1440" step="1" inputmode="decimal">
+            </label>
+          </div>
+        </section>
+
+        <section class="setting-group" data-tab="general" aria-labelledby="set-battery">
+          <h2 id="set-battery">Battery</h2>
+          <div class="setting-fields">
+            <label>Warn below (volts)
+              <input id="set-battery-v" type="number" min="2" max="3.2" step="0.05" inputmode="decimal">
+            </label>
+          </div>
+          <p class="hint">A CR2450 starts to fail around 2.5 V. Tags below this value get a red
+            battery reading and show up under Needs attention.</p>
+        </section>
+
+        <section class="setting-group" data-tab="general" aria-labelledby="set-refresh-title">
+          <h2 id="set-refresh-title">Screen updates</h2>
+          <label class="check"><input id="set-partial" type="checkbox"> Update quickly when only a little changes</label>
+          <p class="hint">A 2.6" tag then changes just the black and white parts that are different, in about
+            2 seconds and without flashing. New red, a mostly new picture, every 11th update and the first
+            one after a day still get a full refresh. Needs tag firmware 1.3.0-93 or newer.</p>
+        </section>
+
+        <section class="setting-group" data-tab="general" aria-labelledby="set-hub-title">
+          <h2 id="set-hub-title">Hub</h2>
+          <label class="check"><input id="set-hub-led" type="checkbox"> Flash the hub's green LED
+            when a tag checks in or an image starts</label>
+          <p class="hint">Sent to the hub when its port opens, after it resets, and when you save.
+            The blue start-up flash and the red error blink stay on. Older hub firmware
+            ignores it: flash the current shelfkit-galileo image to use this.</p>
+          <label class="check"><input id="set-own-only" type="checkbox"> Answer only my own tags</label>
+          <p class="hint">Keeps two ShelfKit systems near each other apart. New tags wait under the shelf until you
+            add them. Needs hub firmware 1.2.0-91 or newer; an older hub answers every tag.</p>
+          <div class="keys-box">
+            <h3>Recovery code for locked tags</h3>
+            <p class="hint">A locked tag only takes changes from this ShelfKit. If its database is ever lost, this
+              one code brings all your tags back. Write it down and keep it private: whoever has it can change
+              your tags.</p>
+            <p id="keys-saved" class="warning" hidden>You have locked tags, but have not written down the code yet.</p>
+            <button id="keys-show" type="button">Show recovery code</button>
+            <code id="keys-code" class="keys-code" hidden></code>
+            <details><summary>Enter a recovery code</summary>
+              <div class="row"><input id="keys-input" type="text" autocomplete="off" spellcheck="false"
+                aria-label="Recovery code"><button id="keys-use" type="button">Use this code</button></div>
+            </details>
+            <p id="keys-msg" class="hint" role="status"></p>
+          </div>
+          <label>Radio band
+            <select id="set-hub-band">
+                <option value="auto">Built into the hub</option>
+                <option value="eu">EU · 868 MHz</option>
+                <option value="us">US · 915 MHz</option>
+            </select>
+          </label>
+          <p class="hint">For every hub that has no band of its own (Hubs > a hub > Radio band and channel).
+            Use the band that is allowed in your country. "Built into the hub"
+            leaves the hub on the band its firmware starts on (build-all.py --band). The hub and its tags must
+            be on the same one. Europa starts on EU and Callisto on US, the band its antenna is
+            made for; the other band works with less range. Changing it needs firmware 1.2.0-85
+            on the hub and the tag.</p>
+          <label>Hub radio profile
+            <select id="set-hub-radio">
+                <option value="0">0 · 868.3 MHz, original (1 %)</option>
+                <option value="1">1 · 869.525 MHz (10 %)</option>
+                <option value="2">2 · 869.85 MHz, 6 dBm (no duty limit)</option>
+                <option value="3">3 · 869.525 MHz fast, no FEC (10 %)</option>
+                <option value="4">4 · 869.85 MHz fast, 6 dBm, no FEC</option>
+                <option value="5">5 · 868.1 MHz (1 %)</option>
+                <option value="6">6 · 868.5 MHz (1 %)</option>
+            </select>
+          </label>
+          <p class="hint">The channel for every hub that has none of its own, sent with the band as F&lt;nn&gt; when you save and after it
+            resets (hub firmware 1.1.0-63). Tags only hear it on the same profile: queue it for
+            the tags first, let them check in, then move the hub. A tag left behind finds the
+            hub again on profile 0 after 6 missed check-ins.</p>
+          <div class="row">
+            <button id="set-radio-move" type="button">Queue this profile for every tag</button>
+          </div>
+          <p id="set-radio-note" class="hint"></p>
+        </section>
+
+        <section class="setting-group" data-tab="general" aria-labelledby="set-display">
+          <h2 id="set-display">Fleet screen</h2>
+          <fieldset>
+            <legend>Layout</legend>
+            <div class="segmented radios" id="set-view">
+              <label><input type="radio" name="set-view" value="wall"><span>Shelf</span></label>
+              <label><input type="radio" name="set-view" value="table"><span>Table</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Tag size on the shelf</legend>
+            <div class="segmented radios" id="set-size">
+              <label title="One and a half times the panel"><input type="radio" name="set-size" value="large"><span>150 %</span></label>
+              <label title="One panel pixel per screen pixel"><input type="radio" name="set-size" value="full"><span>100 %</span></label>
+              <label title="Three quarters"><input type="radio" name="set-size" value="medium"><span>75 %</span></label>
+              <label title="Half"><input type="radio" name="set-size" value="half"><span>50 %</span></label>
+              <label title="A third: fits the most tags"><input type="radio" name="set-size" value="small"><span>33 %</span></label>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="setting-group" data-tab="general" aria-labelledby="set-theme">
+          <h2 id="set-theme">Theme</h2>
+          <div class="row">
+            <button id="theme-toggle" type="button"></button>
+            <span class="hint">Remembered by this browser only.</span>
+          </div>
+        </section>
+
+        <section class="setting-group" data-tab="phones" aria-labelledby="set-public-title">
+          <h2 id="set-public-title">Tag pages for phones</h2>
+          <div class="setting-fields">
+            <label>Address phones use
+              <input id="set-public-url" class="wide" type="url" spellcheck="false"
+                     autocomplete="off" placeholder="https://shelf.example.org">
+            </label>
+          </div>
+          <p class="hint">Tapping a tag opens <code>&lt;address&gt;/tag/&lt;ID&gt;</code>. This
+            server serves those pages on its own port. To reach them from a phone, forward
+            <code>/tag/</code> from a reverse proxy to this server, and enter the proxy's address
+            here so the Apps screen shows the right links. Forward nothing else: the rest of this
+            port is this admin page. Leave it empty to show this server's own address.</p>
+        </section>
+
+        <section class="setting-group" data-tab="axsdb" aria-labelledby="set-axsdb-title">
+          <h2 id="set-axsdb-title">USB debugger (AXSDB)</h2>
+          <div class="setting-fields">
+            <label>Location of axsdb.exe, or the folder that holds it
+              <input id="set-axsdb" class="wide" type="text" spellcheck="false" autocomplete="off"
+                     placeholder="C:\Program Files (x86)\ON Semiconductor\AXSDB\bin">
+            </label>
+          </div>
+          <p id="set-axsdb-state" class="hint"></p>
+          <p class="hint">Leave it empty to use the default install. The Flash screen runs it from
+            that folder with --eraseall and --flashprog.</p>
+        </section>
+
+        <div class="setting-actions" id="settings-actions">
+          <button id="settings-save" class="primary" type="submit" disabled>Save settings</button>
+          <button id="settings-reset" type="button">Restore defaults</button>
+          <span id="settings-note" class="hint" role="status"></span>
+        </div>
+      </form>
+
+      <section class="setting-group settings gpio-settings" data-tab="gpio" aria-labelledby="set-gpio">
+        <h2 id="set-gpio">Reset and BOOT on GPIO pins</h2>
+        <p class="hint" id="gpio-model"></p>
+        <p class="hint">Wire the board's RESET and BOOT (PB3) to two GPIO pins instead of the serial
+          adapter's RTS and DTR. Then the hub can sit on the Pi's own UART (<code>/dev/serial0</code>,
+          header pins 8 and 10) or on an adapter with only TX, RX and GND. The Reset button, the DTR
+          toggle and serial flashing all drive the pins.</p>
+        <form id="gpio-form" novalidate>
+          <div id="gpio-panes" class="gpio-panes"></div>
+          <div class="setting-fields">
+            <label>GPIO chip
+              <input id="gpio-chip" type="text" spellcheck="false" autocomplete="off"
+                     placeholder="automatic">
+            </label>
+          </div>
+          <p class="hint">Use the BCM GPIO number (GPIO17 is header pin 11), not the header pin number.
+            Asserted is low and released is high, just like a USB adapter. Write <code>27:high</code>
+            for a line that is active high. Leave a field empty to keep that line on the adapter.
+            The server needs <code>python3-libgpiod</code> and the <code>gpio</code> group. When the
+            server stops, the pins float, so a 10 kΩ pull-up to 3.3 V on each wire keeps the hub
+            out of reset.</p>
+          <div class="row">
+            <button id="gpio-save" class="primary" type="submit">Save pins</button>
+            <span id="gpio-note" class="hint" role="status"></span>
+          </div>
+        </form>
+      </section>
+
+      <section class="setting-group settings" data-tab="aliases" aria-labelledby="set-aliases">
+        <h2 id="set-aliases">Aliases, notes and shelf positions</h2>
+        <p class="hint">A CSV with the columns hex_id, alias, notes, shelf and slot. Importing sets
+          every tag in the file, including tags the hub hasn't heard yet, and a blank cell clears
+          that field.</p>
+        <div class="row">
+          <a id="aliases-export" class="button" href="/api/aliases.csv" download="shelfkit-aliases.csv">Export CSV</a>
+          <button id="aliases-import" type="button">Import CSV</button>
+          <input id="aliases-file" type="file" accept=".csv,text/csv" hidden>
+        </div>
+        <p id="aliases-result" class="hint" role="status"></p>
+      </section>
+
+      <section class="setting-group settings ai-settings" data-tab="smarthome" aria-labelledby="set-smarthome">
+        <h2 id="set-smarthome">Smart home</h2>
+        <p class="hint">Separate from each other: your tags as devices in Home Assistant or Gladys, values from
+          Home Assistant, an MQTT topic or a web address on your tags, and webhooks. Passwords and tokens are kept in this server's database (in
+          plain text, next to the rest of ShelfKit's data); this page never gets them back.</p>
+        <div id="smarthome-root" class="ai-accounts"></div>
+      </section>
+
+      <section class="setting-group settings ai-settings" data-tab="ai" aria-labelledby="set-ai">
+        <h2 id="set-ai">AI services</h2>
+        <p class="hint">Switch on the ones you want; the chats on the Develop and Templates screens pick a model from them. Claude Code, Mistral Vibe and Google Antigravity
+          use the plan you are signed in to on this computer; the others use an API key. A key is kept in
+          this server's database (in plain text, next to the rest of ShelfKit's data) and is only
+          ever sent to that service; this page never gets it back, only its last four characters.</p>
+        <div id="ai-accounts" class="ai-accounts"></div>
+        <h2 id="set-tokens">API tokens for apps</h2>
+        <p class="hint">Keys for the web services your apps call (weather, calendars, ...). An app
+          reads one with <code>tag.token("name")</code>, so the key never has to be in its code.</p>
+        <div id="ai-tokens"></div>
+      </section>
+
+      <section class="setting-group settings dev-config" data-tab="develop" aria-labelledby="set-develop">
+        <h2 id="set-develop">Develop</h2>
+        <p class="hint">How the Develop screen's AI agent works: what it may do, what its proposals
+          may change, and what it reads before it answers. Changes apply to the next request.</p>
+        <div id="dev-config"></div>
+      </section>
+      </div>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <!-- Tag inspector: a summary that stays in view, and the rest in four tabs -->
+  <aside id="inspector" class="inspector" aria-labelledby="inspector-id" hidden>
+    <div class="inspector-head">
+      <div class="tag-pick">
+        <button id="inspector-prev" class="tag-step" type="button" aria-label="Previous tag"
+                title="Previous tag on the shelf"></button>
+        <label class="tag-select" title="Show another tag">
+          <span id="inspector-id" class="inspector-id"></span>
+          <span id="inspector-alias" class="inspector-alias"></span>
+          <span class="tag-chevron" aria-hidden="true"></span>
+          <select id="inspector-pick" aria-label="Show another tag"></select>
+        </label>
+        <button id="inspector-next" class="tag-step next" type="button" aria-label="Next tag"
+                title="Next tag on the shelf"></button>
+      </div>
+      <button id="inspector-close" class="quiet" type="button" aria-label="Close tag details">Close</button>
+    </div>
+
+    <div class="inspector-summary">
+      <div class="inspector-top">
+        <button id="inspector-zoom" class="inspector-shot" type="button" title="Show the screen at full size"
+                aria-label="Show the screen at full size"><span class="glass" id="inspector-glass"></span></button>
+        <div class="inspector-side">
+          <p class="inspector-state"><span class="mark" id="inspector-mark"></span>
+            <strong id="inspector-status"></strong> <span id="inspector-heard" class="dim"></span></p>
+          <div class="inspector-figures" id="inspector-figures">
+            <button type="button" data-go="battery" data-figure="battery"><span>Battery</span><strong></strong><span></span></button>
+            <button type="button" data-go="battery" data-figure="life"><span>Estimated life</span><strong></strong><span></span></button>
+            <button type="button" data-go="service" data-figure="firmware"><span>Firmware</span><strong></strong><span></span></button>
+            <button type="button" data-go="settings" data-figure="interval"><span>Checks in every</span><strong></strong><span></span></button>
+          </div>
+        </div>
+      </div>
+      <p id="inspector-alert" class="warning" hidden></p>
+      <div class="inspector-actions">
+        <button id="inspector-template" type="button"
+                title="Show a template on this tag and fill in its variables. A double click on the tag on the shelf does the same">Template</button>
+        <button id="inspector-service" type="button"
+                title="Draw a label with this tag's ID, alias and notes, then send it">Send service label</button>
+        <button id="inspector-nfc" type="button"
+                title="Make the tag's NFC chip open this tag's page: the address in Settings > Tag pages for phones, then /tag/ and its ID. Sent at its next check-in, then read back.">Write NFC link</button>
+        <button id="inspector-diag" type="button"
+                title="The battery plot at full size and this tag's whole log">Diagnostics</button>
+      </div>
+    </div>
+
+    <div class="tabs inspector-tabs" id="inspector-tabs" role="tablist" aria-label="Tag details">
+      <button type="button" role="tab" data-tab="overview" id="itab-overview" aria-controls="ipanel-overview">Overview</button>
+      <button type="button" role="tab" data-tab="battery" id="itab-battery" aria-controls="ipanel-battery">Battery</button>
+      <button type="button" role="tab" data-tab="settings" id="itab-settings" aria-controls="ipanel-settings">Settings</button>
+      <button type="button" role="tab" data-tab="service" id="itab-service" aria-controls="ipanel-service">Service</button>
+    </div>
+
+    <div class="inspector-body" id="inspector-body">
+      <div role="tabpanel" data-panel="overview" id="ipanel-overview" aria-labelledby="itab-overview">
+        <section><h3>On the screen</h3><dl class="facts" id="inspector-facts-screen"></dl></section>
+        <section><h3>Radio</h3><dl class="facts" id="inspector-facts-radio"></dl></section>
+        <section><h3>Hardware</h3><dl class="facts" id="inspector-facts-hardware"></dl></section>
+      </div>
+
+      <div role="tabpanel" data-panel="battery" id="ipanel-battery" aria-labelledby="itab-battery" hidden>
+        <section class="vhist">
+          <div class="inspector-line">
+            <h3>Voltage</h3>
+            <select id="vhist-range" aria-label="Period">
+              <option value="run" selected>This measurement</option>
+              <option value="fw" title="From 30 minutes after the tag's current firmware first reported: the cell recovers from the update meanwhile">This firmware</option>
+              <option value="1">Last 24 hours</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days</option>
+              <option value="0">All readings</option>
+              <option value="custom">Custom period</option>
+            </select>
+          </div>
+          <div id="vhist-custom" class="vhist-range" hidden>
+            <label>From <input id="vhist-from" type="datetime-local"></label>
+            <label>To <input id="vhist-to" type="datetime-local"></label>
+          </div>
+          <svg id="vhist-chart" class="vhist-chart" viewBox="0 0 360 170" role="img"
+               aria-label="Voltage over time"></svg>
+          <p id="vhist-viewing" class="vhist-viewing" hidden>
+            <span id="vhist-viewing-text"></span>
+            <button id="vhist-back" type="button">Back to live</button>
+          </p>
+          <dl id="vhist-stats" class="facts"></dl>
+        </section>
+
+        <section><h3>Power</h3><dl class="facts" id="inspector-facts-power"></dl></section>
+
+        <section><h3>Measurements</h3>
+          <p class="vhist-since" id="vhist-since"></p>
+          <details class="vhist-runs-box" id="vhist-archive">
+            <summary class="vhist-runs-title">Archive and start a new one</summary>
+            <div class="vhist-archive">
+              <div class="vhist-range">
+                <label>Why
+                  <select id="vhist-reason">
+                    <option value="battery">New battery</option>
+                    <option value="firmware">New firmware</option>
+                    <option value="other">Other</option>
+                  </select>
+                </label>
+                <label class="vhist-note">Note
+                  <input id="vhist-note" type="text" maxlength="200" placeholder="optional">
+                </label>
+              </div>
+              <button id="vhist-archive-btn" type="button">Archive and start</button>
+            </div>
+          </details>
+          <p id="vhist-archive-msg" class="vhist-msg" role="status"></p>
+          <details class="vhist-runs-box" id="vhist-runs-box">
+            <summary class="vhist-runs-title">Archived measurements
+              <span id="vhist-runs-count" class="vhist-runs-count"></span></summary>
+            <ul id="vhist-runs" class="vhist-runs"></ul>
+          </details>
+        </section>
+      </div>
+
+      <div role="tabpanel" data-panel="settings" id="ipanel-settings" aria-labelledby="itab-settings" hidden>
+        <section><h3>Name and place</h3>
+          <form id="inspector-form" class="inspector-form">
+            <label class="inspector-field"><span>Alias</span>
+              <input id="inspector-alias-input" maxlength="24" placeholder="S03-P4" spellcheck="false">
+            </label>
+            <label class="inspector-field"><span>Notes</span>
+              <input id="inspector-notes" maxlength="120" spellcheck="false">
+            </label>
+            <div class="inspector-field"><span>Shelf and slot</span>
+              <div class="inspector-line">
+                <input id="inspector-row" type="number" min="1" step="1" aria-label="Shelf" placeholder="Shelf">
+                <input id="inspector-col" type="number" min="1" step="1" aria-label="Slot" placeholder="Slot">
+              </div>
+            </div>
+            <button id="inspector-save" type="submit" disabled>Save tag</button>
+          </form>
+        </section>
+
+        <section><h3>Behaviour</h3>
+          <label class="inspector-field"
+                 title="How often this tag checks in when nothing is queued for it. Stored on the tag, so it survives resets and updates. A change reaches the tag at its next check-in.">
+            <span>Ping interval</span>
+            <select id="inspector-interval">
+              <option value="60">1 minute</option>
+              <option value="300">5 minutes</option>
+              <option value="1800">30 minutes</option>
+              <option value="7200">2 hours</option>
+            </select>
+          </label>
+          <p id="inspector-interval-note" class="interval-note" hidden></p>
+          <label class="inspector-field"
+                 title="NFC tap: a phone held to the label wakes the tag. Battery saver turns that wake off (a phone still reads the NFC link). From firmware 1.1.1-82 the difference is about 3 µA; before that, NFC tap cost about 343 µA. Stored on the tag; the tag restarts into the new mode at its next check-in.">
+            <span>Power mode</span>
+            <select id="inspector-rail">
+              <option value="hold">NFC tap</option>
+              <option value="off">Battery saver</option>
+            </select>
+          </label>
+          <p id="inspector-rail-note" class="interval-note" hidden></p>
+          <label class="inspector-field" id="inspector-radio-field"
+                 title="The radio channel and coding the tag keeps. Move the hub too (Hubs > the hub, or Settings > Hub): a tag that misses 6 check-ins in a row tries profile 0 of its band again. After a band change it is only heard once the hub is on that band. Stored on the tag; it restarts into the new profile at its next check-in.">
+            <span>Radio profile</span>
+            <select id="inspector-radio"></select>
+          </label>
+          <p id="inspector-radio-note" class="interval-note" hidden></p>
+          <p class="hint">A change here is queued at once and reaches the tag at its next check-in.</p>
+        </section>
+
+        <section id="inspector-lock"><h3>Lock</h3>
+          <p id="inspector-lock-state" class="hint"></p>
+          <button id="inspector-lock-btn" type="button">Lock to this ShelfKit</button>
+        </section>
+      </div>
+
+      <div role="tabpanel" data-panel="service" id="ipanel-service" aria-labelledby="itab-service" hidden>
+        <section><h3>Firmware update</h3>
+          <div class="inspector-line">
+            <select id="inspector-fw" aria-label="Firmware file"></select>
+            <button id="inspector-flash" type="button">Update firmware</button>
+          </div>
+          <p class="hint">The tag stores the file, checks it and restarts with the same ID. It may
+            take up to the next check-in to begin.</p>
+          <p id="inspector-fw-status" class="hint"></p>
+          <button id="inspector-multicast" type="button"
+                  title="Send this file to every tag on 1.1.0-63 or later at once: each is told at its next check-in when to listen, the hub broadcasts the image once, then each tag gets only the chunks it missed.">Update all tags at once</button>
+          <p id="inspector-mc-status" class="hint"></p>
+        </section>
+
+        <section><h3>Wireless ID</h3>
+          <div class="inspector-line">
+            <input id="inspector-newid" maxlength="6" spellcheck="false"
+                   aria-label="New ID in hex. Leave empty for the next free one">
+            <button id="inspector-assign" type="button">Assign ID</button>
+          </div>
+          <p class="hint">Leave the field empty for the next free ID. The tag keeps its ID across
+            firmware updates.</p>
+        </section>
+
+        <section><h3>Flash read-back</h3>
+          <div class="inspector-line">
+            <button id="inspector-read" type="button">Read flash</button>
+            <span id="inspector-read-status" class="hint"></span>
+          </div>
+          <div id="inspector-read-info" class="dump-lines"></div>
+          <div class="row" id="inspector-read-files" hidden>
+            <a id="inspector-read-bin" class="button quiet" download>Download .bin</a>
+            <a id="inspector-read-txt" class="button quiet" download>Download .txt</a>
+          </div>
+          <p class="hint">Reads 0x0000 to 0x2FFF over the radio: the update header, the identity
+            record and the reserved sector.</p>
+        </section>
+
+        <section class="danger-zone"><h3>Remove this tag</h3>
+          <div class="inspector-line">
+            <button id="inspector-forget" class="danger" type="button">Forget tag</button>
+            <button id="inspector-wipe" class="danger" type="button">Factory reset</button>
+          </div>
+          <p class="hint">Forget deletes the server's record only, and the tag returns when it next
+            checks in. Factory reset also erases the tag's flash, and it returns with a new random ID.</p>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <dialog id="inspector-shot" class="shot-dialog" aria-label="The tag's screen at full size">
+    <span class="glass" id="inspector-shot-glass"></span>
+    <form method="dialog"><button type="submit">Close</button></form>
+  </dialog>
+
+  <datalist id="port-options"></datalist>
+
+  <dialog id="add-hub" class="add-hub" aria-labelledby="add-hub-title">
+    <form id="add-hub-form" novalidate>
+      <h2 id="add-hub-title">Add hub</h2>
+      <p class="hint" id="add-hub-hint">Pick the serial port the hub is connected to. It opens right away, next to the hubs you have.</p>
+      <div id="add-hub-ports" class="add-hub-ports" role="radiogroup" aria-label="Detected serial ports"></div>
+      <div class="setting-fields">
+        <label>Port
+          <input id="add-hub-port" type="text" list="port-options" spellcheck="false"
+                 autocomplete="off" placeholder="/dev/serial0 or COM4">
+        </label>
+        <label>Baud
+          <input id="add-hub-baud" type="number" min="300" step="1" inputmode="numeric">
+        </label>
+      </div>
+      <p id="add-hub-error" class="warning" hidden></p>
+      <div class="row add-hub-actions">
+        <button id="add-hub-cancel" type="button">Cancel</button>
+        <button id="add-hub-ok" class="primary" type="submit">Add hub</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="rename-hub" class="add-hub" aria-labelledby="rename-hub-title">
+    <form id="rename-hub-form" novalidate>
+      <h2 id="rename-hub-title">Rename hub</h2>
+      <p class="hint" id="rename-hub-hint"></p>
+      <div class="setting-fields">
+        <label>Name
+          <input id="rename-hub-name" type="text" maxlength="24" autocomplete="off" placeholder="Living room">
+        </label>
+      </div>
+      <p id="rename-hub-error" class="warning" hidden></p>
+      <div class="row add-hub-actions">
+        <button id="rename-hub-cancel" type="button">Cancel</button>
+        <button class="primary" type="submit">Save name</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="newtag-cards" class="link-cards" role="region" aria-label="New tags and locks" aria-live="polite" hidden></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="/app.js"></script>
+  <script src="/diag.js"></script>
+  <script src="/diagfleet.js"></script>
+  <script src="/airefs.js"></script>
+  <script src="/aimodel.js"></script>
+  <script src="/apps.js"></script>
+  <script src="/codeedit.js"></script>
+  <script src="/develop.js"></script>
+  <script src="/integrations.js"></script>
+  <script src="/locks.js"></script>
+  <script src="/templates.js"></script>
+</body>
+</html>
