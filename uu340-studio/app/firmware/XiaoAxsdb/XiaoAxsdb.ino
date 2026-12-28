@@ -108,10 +108,10 @@ constexpr uint8_t AX_NV_CMD_WORD_WRITE = 0x30u;
 static uint8_t  curMask = MASK_RST_N | MASK_PB3;
 static bool     wireActive = false;
 static bool     dataIsOut = false;
-static unsigned txNops = 8;
-static unsigned idleNops = 6;
-static unsigned rxSpin = 90;
-static unsigned rxTurnUs = 1;
+static unsigned txNops = 18;
+static unsigned idleNops = 10;
+static unsigned rxSpin = 220;
+static unsigned rxTurnUs = 2;
 
 static uint8_t  binRx[BIN_MAX_PAYLOAD];
 static uint8_t  binTx[4u + BIN_MAX_PAYLOAD];
@@ -1817,7 +1817,7 @@ static void handleLine(char *text) {
       handleAtomicConnect();
       return;
     case 'V': {
-      const uint8_t ver[7] = {0x02, 1, 2, 0, 94, 0, 0xE2};
+      const uint8_t ver[7] = {0x02, 1, 2, 0, 95, 0, 0xE2};
       respondOk(ver, sizeof(ver));
       return;
     }
@@ -1853,9 +1853,9 @@ static void handleLine(char *text) {
     case 'F':
       silenceHubPins(8000u);
       if (!parseU32(text, 10, 64u, &num) || !num) { respondError("F expects 1..64"); return; }
-      txNops = 8u * num;
-      rxSpin = 90u * num;
-      rxTurnUs = num;
+      txNops = 18u * num;
+      rxSpin = 220u * num;
+      rxTurnUs = 2u * num;
       break;
     default:
       respondError("unknown command");

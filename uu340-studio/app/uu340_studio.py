@@ -68,7 +68,7 @@ VALID_MODES = ("idle", "bulk-callisto", "bulk-unlock", "erase-and-flash-galileo"
 PAT_A = re.compile(r"D7=(\d+)/(\d+) D8=(-?\d+)/(-?\d+) D9=(-?\d+)/(-?\d+) D10=(-?\d+)/(-?\d+)(?: UP=(\d)(\d)(\d))?")
 PAT_W = re.compile(r"sta=(\S+) ap=(\S+) ssid=(\S*) mdns=(\S+) hub=(\d) tcp=(\d)")
 PAT_G = re.compile(r"pwr=(\d) gnd=(\d) rx=(\d) tx=(\d) pong=(\d) d5=(-?\d+) d6=(\d+)/(\d+) rtt=(\d+) age=(\d+) tags=(\d+)")
-LATEST_XIAO_VER = "020102005e00e2"
+LATEST_XIAO_VER = "020102005f00e2"
 
 SAMPLE_TOOLBOX_ITEMS = [
     {"id": "d1", "code": "D1", "title": "Metric Sockets", "items": "8-19mm 3/8\", Deep & Shallow, Ratchets, Extensions, Swivels", "cabinet": "RED CHEST", "icon": "wrench", "tag_id": "3772"},
@@ -856,10 +856,10 @@ def flash_target(tr: SerialTransport, client: AxdbgClient, target: str, fresh_er
                     chunk = want[off:off + FLASH_WRITE_CHUNK]
                     if any(b != 0xFF for b in chunk):
                         total_words += tr.flash_program(page + off, chunk)
-                if page in (0x0000, 0xD800):
-                    chk = client.read_memory("code", page, 16)
-                    if chk != want[:16]:
-                        raise DebugError(f"vector verify mismatch on 0x{page:04X}")
+                chk_h = client.read_memory("code", page, 16)
+                chk_t = client.read_memory("code", page + p.FLASH_PAGE_SIZE - 16, 16)
+                if chk_h != want[:16] or chk_t != want[-16:]:
+                    raise DebugError(f"verify mismatch on 0x{page:04X}")
                 done_set.add(page)
                 # Escalating-pitch progress tone every step!
                 step = min(audio.N_STEPS - 1, int(idx * audio.N_STEPS / total))
