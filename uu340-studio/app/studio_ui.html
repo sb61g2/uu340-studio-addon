@@ -169,6 +169,12 @@ details[open]>summary::after{transform:rotate(90deg)}
 .schip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700}
 .schip button{background:none;border:none;color:var(--muted);cursor:pointer;padding:0;font-size:12px}
 .schip button:hover{color:var(--red)}
+.crow{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:7px}
+.crow-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.crow-ctl{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
+.crow-ctl select,.crow-ctl input{padding:4px 5px;font-size:11px;border-radius:6px}
+.ymeter{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--card2);color:var(--green)}
+.ymeter.over{background:var(--red-bg);color:#ff9494;border:1px solid var(--red-bd)}
 
 /* Tap-to-Pair Banner */
 .pair-banner{display:none;background:linear-gradient(90deg,#0f2a20,#10253a);border:1.5px solid var(--green);border-radius:12px;padding:12px 15px;margin-bottom:12px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -240,8 +246,10 @@ table.btbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .tiles4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .tile{background:var(--bg);border:1.5px solid var(--border);border-radius:13px;padding:12px 10px;text-align:center;transition:.14s}
 .tile.ok{border-color:var(--green-bd);background:var(--green-bg)}
+.tile.warn{border-color:var(--amber-bd);background:var(--amber-bg)}
 .tile .dot{width:11px;height:11px;border-radius:50%;background:#32415c;margin:0 auto 7px}
 .tile.ok .dot{background:var(--green);box-shadow:0 0 10px var(--green)}
+.tile.warn .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
 .tile .lbl{font-size:13px;font-weight:800}
 .tile .val{font-size:12.5px;font-weight:700;color:var(--text);margin-top:4px;font-variant-numeric:tabular-nums}
 .tile .sub{font-size:11px;color:var(--muted);margin-top:2px}
@@ -273,51 +281,49 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
   <div class="brand"><span class="dot"></span>UU340 Studio</div>
   <nav>
     <button id="t-hub" class="active" onclick="showTab('hub')">📡 Hub</button>
-    <button id="t-batch" onclick="showTab('batch')">📦 Batch Labels <span class="nbadge" id="nb-batch">0</span></button>
-    <button id="t-flash" onclick="showTab('flash')">⚡ Bulk Flash <span class="nbadge" id="nb-flash">0</span></button>
+    <button id="t-batch" onclick="showTab('batch')">📦 Labels <span class="nbadge" id="nb-batch">0</span></button>
+    <button id="t-flash" onclick="showTab('flash')">⚡ Flash <span class="nbadge" id="nb-flash">0</span></button>
     <button id="t-fleet" onclick="showTab('fleet')">🖼️ Fleet</button>
   </nav>
   <div class="pills">
-    <div class="pill ok" id="p-sound" onclick="toggleSound()" title="Toggle escalating progress tones & chimes">🔊 Sound On</div>
-    <div class="pill" id="p-xiao" onclick="showTab('hub')"><i></i><span id="p-xiao-t">XIAO</span></div>
-    <div class="pill" id="p-hub" onclick="showTab('hub')"><i></i><span id="p-hub-t">Hub</span></div>
+    <div class="pill ok" id="p-sound" onclick="toggleSound()">🔊 Sound</div>
   </div>
 </header>
 
 <main>
-  <!-- 3-STEP HIGH-VISIBILITY ONLINE / OFFLINE CHAIN STRIP -->
+  <!-- 3-STEP STATUS STRIP -->
   <div class="status-strip" id="status-strip">
     <div class="sbox" id="sb-xiao">
-      <div><div class="slbl">1 · XIAO ESP32-S3</div><div class="sval"><i></i><span id="sb-xiao-v">CHECKING…</span></div></div>
-      <div class="ssub" id="sb-xiao-s">USB</div>
+      <div><div class="slbl">1 · XIAO</div><div class="sval"><i></i><span id="sb-xiao-v">…</span></div></div>
+      <div class="ssub" id="sb-xiao-s"></div>
     </div>
     <div class="sbox" id="sb-hub">
-      <div><div class="slbl">2 · Galileo Hub</div><div class="sval"><i></i><span id="sb-hub-v">OFFLINE</span></div></div>
-      <div class="ssub" id="sb-hub-s">No PONG</div>
+      <div><div class="slbl">2 · HUB</div><div class="sval"><i></i><span id="sb-hub-v">OFFLINE</span></div></div>
+      <div class="ssub" id="sb-hub-s"></div>
     </div>
     <div class="sbox" id="sb-srv">
-      <div><div class="slbl">3 · ShelfKit Server</div><div class="sval"><i></i><span id="sb-srv-v">STOPPED</span></div></div>
-      <div class="ssub" id="sb-srv-s">0 tags</div>
+      <div><div class="slbl">3 · SERVER</div><div class="sval"><i></i><span id="sb-srv-v">OFF</span></div></div>
+      <div class="ssub" id="sb-srv-s"></div>
     </div>
   </div>
 
   <!-- ================================================================== -->
-  <!-- TAB 1: HUB & HARDWARE                                              -->
+  <!-- TAB 1: HUB                                                         -->
   <!-- ================================================================== -->
   <section id="tab-hub" class="tab active">
     <div id="xiao-upd-bar" class="upd-bar">
       <div>
-        <div style="font-weight:700;font-size:14px;color:var(--amber)">⚡ XIAO Firmware Update Available (v1.2.0-93)</div>
-        <div style="font-size:12.5px;color:var(--muted)" id="xiao-upd-st">Adds live Hub contact &amp; PONG monitoring.</div>
+        <div style="font-weight:700;font-size:14px;color:var(--amber)">⚡ XIAO Update Available</div>
+        <div style="font-size:12.5px;color:var(--muted)" id="xiao-upd-st"></div>
       </div>
-      <button id="btn-xiao-upd" class="btn btn-sm btn-amber" onclick="updateXiaoFw()">Update XIAO (~10 s)</button>
+      <button id="btn-xiao-upd" class="btn btn-sm btn-amber" onclick="updateXiaoFw()">Update</button>
     </div>
 
     <div class="card">
       <div class="hero-top">
         <div>
-          <div class="headline" id="h-headline">Waiting for Galileo Hub</div>
-          <div class="subline" id="h-subline">Seat your Hub tag on the jig (B6 GND · A2 D5 · A3 D6)</div>
+          <div class="headline" id="h-headline">Seat Hub Tag</div>
+          <div class="subline" id="h-subline"></div>
         </div>
         <div class="status-chip" id="h-chip">WAITING</div>
       </div>
@@ -326,71 +332,58 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
       <div class="live-wrap">
         <div class="pcb-box">
           <div class="pcb-hdr">
-            <span><b>Live Pad Contact Map</b> · ← Ribbon Left</span>
-            <label class="toggle-lbl" title="Turn on only when all 8 pins (flasher + hub) are connected">
-              <input type="checkbox" id="chk-live8" onchange="toggleLive8(this.checked)">
-              8-Pin Live (Safe)
-            </label>
+            <span><b>Hub Pads</b> · ← Ribbon Left</span>
           </div>
           <svg viewBox="0 0 430 205" style="width:100%;display:block">
             <rect x="6" y="6" width="418" height="193" rx="12" fill="#102b20" stroke="#22553f" stroke-width="2"/>
             <rect x="150" y="16" width="54" height="173" rx="4" fill="#dce4f0"/>
             <circle cx="177" cy="60" r="13" fill="#182334" stroke="#64748b" stroke-width="2"/>
             <circle cx="177" cy="144" r="13" fill="#182334" stroke="#64748b" stroke-width="2"/>
-            <text x="16" y="24" fill="#77b89a" font-size="10" font-weight="700">A-SIDE (LEFT)</text>
-            <text x="414" y="24" fill="#77b89a" font-size="10" font-weight="700" text-anchor="end">B-SIDE (RIGHT)</text>
+            <text x="16" y="24" fill="#77b89a" font-size="10" font-weight="700">A-SIDE</text>
+            <text x="414" y="24" fill="#77b89a" font-size="10" font-weight="700" text-anchor="end">B-SIDE</text>
 
             <circle cx="52" cy="54" r="13" class="spad spad-unused"/><text x="52" y="58" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">A1</text>
-            <circle id="svg-a2" cx="108" cy="54" r="16" class="spad spad-off"/><text x="108" y="57" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">A2</text><text x="108" y="80" fill="#8cc5ff" font-size="9" font-weight="700" text-anchor="middle">D5 RX</text>
-            <circle id="svg-a3" cx="52" cy="112" r="16" class="spad spad-off"/><text x="52" y="115" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">A3</text><text x="52" y="138" fill="#8df0c4" font-size="9" font-weight="700" text-anchor="middle">D6 TX</text>
-            <circle id="svg-a4" cx="108" cy="112" r="15" class="spad spad-off"/><text x="108" y="115" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">A4</text><text x="108" y="136" fill="#d9c675" font-size="8.5" font-weight="700" text-anchor="middle">D8 EN</text>
-            <circle id="svg-a5" cx="52" cy="168" r="15" class="spad spad-off"/><text x="52" y="171" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">A5</text><text x="52" y="191" fill="#e0a475" font-size="8.5" font-weight="700" text-anchor="middle">D7 RST</text>
+            <circle id="svg-a2" cx="108" cy="54" r="16" class="spad spad-off"/><text x="108" y="57" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">A2</text><text x="108" y="80" fill="#8cc5ff" font-size="9" font-weight="700" text-anchor="middle">D5</text>
+            <circle id="svg-a3" cx="52" cy="112" r="16" class="spad spad-off"/><text x="52" y="115" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">A3</text><text x="52" y="138" fill="#8df0c4" font-size="9" font-weight="700" text-anchor="middle">D6</text>
+            <circle cx="108" cy="112" r="13" class="spad spad-unused"/><text x="108" y="116" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">A4</text>
+            <circle cx="52" cy="168" r="13" class="spad spad-unused"/><text x="52" y="172" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">A5</text>
             <circle cx="108" cy="168" r="13" class="spad spad-unused"/><text x="108" y="172" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">A6</text>
 
             <circle id="svg-b1" cx="262" cy="54" r="16" class="spad spad-off"/><text x="262" y="57" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">B1</text><text x="303" y="58" fill="#ff9d9d" font-size="9.5" font-weight="700">PWR</text>
             <circle cx="262" cy="112" r="13" class="spad spad-unused"/><text x="262" y="116" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">B2</text>
             <circle cx="318" cy="112" r="13" class="spad spad-unused"/><text x="318" y="116" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">B3</text>
-            <circle id="svg-b4" cx="262" cy="168" r="15" class="spad spad-off"/><text x="262" y="171" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">B4</text><text x="262" y="191" fill="#91d9b9" font-size="8.5" font-weight="700" text-anchor="middle">D9 DAT</text>
-            <circle id="svg-b5" cx="318" cy="168" r="15" class="spad spad-off"/><text x="318" y="171" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">B5</text><text x="318" y="191" fill="#9bc5f2" font-size="8.5" font-weight="700" text-anchor="middle">D10 CLK</text>
+            <circle cx="262" cy="168" r="13" class="spad spad-unused"/><text x="262" y="172" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">B4</text>
+            <circle cx="318" cy="168" r="13" class="spad spad-unused"/><text x="318" y="172" fill="#5b6b82" font-size="9.5" font-weight="700" text-anchor="middle">B5</text>
             <circle id="svg-b6" cx="374" cy="168" r="16" class="spad spad-off"/><text x="374" y="171" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">B6</text><text x="374" y="191" fill="#cbd5e1" font-size="9" font-weight="800" text-anchor="middle">GND</text>
           </svg>
-          <div class="legend">
-            <span><i style="background:var(--green)"></i>Verified GO</span>
-            <span><i style="background:var(--amber)"></i>Partial / Needs PONG</span>
-            <span><i style="background:#475a78"></i>Open / NO-GO</span>
-          </div>
         </div>
 
         <div class="pin-grid">
-          <div class="ptile" id="pt-a3"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D6 (RX) · A3 HUB TX <span class="ptag">direct</span></div><div class="pval" id="pv-a3">D6: 0/10</div></div></div>
-          <div class="ptile" id="pt-a2"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D5 (TX) · A2 HUB RX <span class="ptag">pong</span></div><div class="pval" id="pv-a2">D5: waiting</div></div></div>
-          <div class="ptile" id="pt-b6"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 GND · B6 GROUND <span class="ptag">return</span></div><div class="pval" id="pv-b6">No closed loop</div></div></div>
-          <div class="ptile" id="pt-b1"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 3V3 / Batt · B1 PWR <span class="ptag">power</span></div><div class="pval" id="pv-b1">Unconfirmed</div></div></div>
-          <div class="ptile" id="pt-a5"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D7 · A5 RESET <span class="ptag">direct</span></div><div class="pval" id="pv-a5">Hi-Z</div></div></div>
-          <div class="ptile" id="pt-a4"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D8 · A4 ENABLE <span class="ptag">direct</span></div><div class="pval" id="pv-a4">Hi-Z</div></div></div>
-          <div class="ptile" id="pt-b4"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D9 · B4 DATA <span class="ptag">direct</span></div><div class="pval" id="pv-b4">Hi-Z</div></div></div>
-          <div class="ptile" id="pt-b5"><div class="pdot"></div><div class="pinfo"><div class="plbl">ESP32 D10 · B5 CLOCK <span class="ptag">direct</span></div><div class="pval" id="pv-b5">Hi-Z</div></div></div>
+          <div class="ptile" id="pt-a3"><div class="pdot"></div><div class="pinfo"><div class="plbl">D6 → A3 (Hub TX)</div><div class="pval" id="pv-a3">—</div></div></div>
+          <div class="ptile" id="pt-a2"><div class="pdot"></div><div class="pinfo"><div class="plbl">D5 → A2 (Hub RX)</div><div class="pval" id="pv-a2">—</div></div></div>
+          <div class="ptile" id="pt-b6"><div class="pdot"></div><div class="pinfo"><div class="plbl">GND → B6</div><div class="pval" id="pv-b6">—</div></div></div>
+          <div class="ptile" id="pt-b1"><div class="pdot"></div><div class="pinfo"><div class="plbl">3V3 / Batt → B1</div><div class="pval" id="pv-b1">—</div></div></div>
         </div>
       </div>
 
       <div class="action-row">
-        <div class="seg">
-          <button id="cm-wired" class="on" onclick="setConnMode('wired')">🔌 USB</button>
-          <button id="cm-wifi" onclick="setConnMode('wifi')">📶 Wi-Fi</button>
-          <button id="cm-dedicated" onclick="setConnMode('dedicated')">Other USB</button>
-        </div>
-        <button class="btn btn-go" id="btn-hub" style="flex:1;min-width:200px" onclick="toggleHub()">▶ Start Hub (US 915 MHz)</button>
-        <button class="btn btn-sm" id="btn-reengage" style="display:none" onclick="reengageBridge()" title="Re-send U 115200 + US 915 MHz if Hub dropped out of bridge mode">🔄 Re-engage Bridge</button>
-        <button class="btn btn-blue" id="btn-open-batch" style="display:none" onclick="showTab('batch')">📦 Batch Labels →</button>
+        <button class="btn btn-go" id="btn-primary-hub" style="flex:1;min-width:220px" onclick="primaryHubAction()">▶ Connect Hub</button>
+        <button class="btn btn-sm" id="btn-disconnect-hub" style="display:none" onclick="toggleHub()">Disconnect</button>
       </div>
-
-      <div id="box-wifi" class="extra-row">
-        <input type="text" id="wifi-host" value="uu340.local" placeholder="uu340.local or XIAO IP (e.g. 192.168.1.50)">
-        <div class="hint">Connects wirelessly over TCP <b>:3400</b> (unplug XIAO from Mac and power from any USB-C charger).</div>
-      </div>
-      <div id="box-dedicated" class="extra-row"><select id="hub-port"></select></div>
-      <div class="hint">Tip: Your Hub tag works 100% headlessly even with a cracked screen — it never needs its own display to push images to all your toolbox labels. Keep <b>8-Pin Live</b> unchecked when only the 3 Hub wires are attached.</div>
     </div>
+
+    <details>
+      <summary>📶 Wi-Fi</summary>
+      <div class="dbody">
+        <div class="info-box">Wi-Fi: <b id="wi-sta">Not connected</b></div>
+        <div class="form-grid">
+          <input type="text" id="set-ssid" placeholder="Wi-Fi Name (SSID)">
+          <input type="password" id="set-pass" placeholder="Password">
+          <button class="btn btn-sm" onclick="saveXiaoWifi()">Save</button>
+        </div>
+        <div class="hint" id="wifi-msg"></div>
+      </div>
+    </details>
 
     <details>
       <summary>🗺️ Full 8-Wire Combo XIAO ↔ UU340 Wiring Guide</summary>
@@ -552,34 +545,31 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
     </details>
 
     <details>
-      <summary>📱 Phone Standalone &amp; Home Wi-Fi</summary>
+      <summary>⚙️ Advanced</summary>
       <div class="dbody">
-        <div class="info-box">
-          Home Wi-Fi: <b id="wi-sta">Not connected</b> · <a href="http://uu340.local/" target="_blank">http://uu340.local/ ↗</a><br>
-          Direct Hotspot: <b>UU340-Hub</b> · Password: <b>uu340hub</b> · <a href="http://192.168.4.1/" target="_blank">192.168.4.1 ↗</a>
+        <div class="action-row" style="margin-top:0;margin-bottom:10px">
+          <div class="seg">
+            <button id="cm-auto" class="on" onclick="setConnMode('auto')">Auto</button>
+            <button id="cm-wifi" onclick="setConnMode('wifi')">Wi-Fi</button>
+            <button id="cm-wired" onclick="setConnMode('wired')">USB</button>
+            <button id="cm-dedicated" onclick="setConnMode('dedicated')">Other USB</button>
+          </div>
+          <button class="btn btn-sm" id="btn-reengage" style="display:none" onclick="reengageBridge()">Re-engage</button>
         </div>
-        <div class="form-grid">
-          <input type="text" id="set-ssid" placeholder="Home Wi-Fi Name (SSID)">
-          <input type="password" id="set-pass" placeholder="Wi-Fi Password">
-          <button class="btn btn-sm" onclick="saveXiaoWifi()">💾 Save</button>
+        <div id="box-wifi" class="extra-row">
+          <input type="text" id="wifi-host" value="" placeholder="uu340.local">
         </div>
-        <div class="hint" id="wifi-msg">Save your home Wi-Fi to run labels from your phone or wirelessly from your Mac.</div>
-      </div>
-    </details>
-
-    <details>
-      <summary>📋 Activity Log &amp; Spare Bridge Flasher</summary>
-      <div class="dbody">
-        <div class="logbox" id="logbox">Waiting for activity…</div>
-        <details style="margin-top:12px;margin-bottom:0;background:var(--bg)">
-          <summary style="font-size:12.5px;color:var(--muted)">Flash a Spare Dedicated Bridge</summary>
+        <div id="box-dedicated" class="extra-row"><select id="hub-port"></select></div>
+        <div class="logbox" id="logbox" style="margin-top:10px">Waiting…</div>
+        <details style="margin-top:10px;margin-bottom:0;background:var(--bg)">
+          <summary style="font-size:12.5px;color:var(--muted)">Flash Spare ESP32</summary>
           <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:10px">
             <select id="bridge-port"></select>
             <select id="bridge-board">
               <option value="esp32:esp32:XIAO_ESP32S3">XIAO ESP32-S3</option>
               <option value="esp32:esp32:XIAO_ESP32C6">XIAO ESP32-C6</option>
             </select>
-            <button class="btn btn-sm" id="btn-bridge" onclick="flashBridge()">⚡ Flash</button>
+            <button class="btn btn-sm" id="btn-bridge" onclick="flashBridge()">Flash</button>
           </div>
           <div class="hint" id="bridge-st"></div>
         </details>
@@ -604,7 +594,7 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
             <img id="live-epd" alt="Live 2.2 inch BWR preview" src="">
           </div>
           <div class="epd-meta">
-            <span id="prev-lbl">Row 1 preview</span> · <span>1-bit crisp glass</span>
+            <span id="prev-lbl">Row 1 preview</span> · <span id="prev-ymeter" class="ymeter">212×104</span>
           </div>
         </div>
 
@@ -612,9 +602,10 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
         <div class="preset-grid" id="preset-grid"></div>
 
         <div class="ctrl-grid">
-          <div>
-            <label class="ctrl-lbl">Layout</label>
+          <div style="grid-column:span 2">
+            <label class="ctrl-lbl">Layout Mode</label>
             <select id="st-layout" onchange="onStyleChange()">
+              <option value="custom">✨ Custom Rows Editor</option>
               <option value="banner">Banner + List</option>
               <option value="split">Split Drawer Badge</option>
               <option value="bold">Big Bold Title</option>
@@ -622,6 +613,36 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
               <option value="hazard">Hazard Stripe</option>
             </select>
           </div>
+        </div>
+
+        <!-- RICH CUSTOM ROWS EDITOR (shown when Layout = custom) -->
+        <div id="custom-rows-panel" style="display:none;margin-bottom:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+            <div style="display:flex;gap:5px">
+              <button class="btn btn-xs btn-blue" onclick="addCustomRow('text')">＋ Row</button>
+              <button class="btn btn-xs" onclick="addCustomRow('split')">＋ 2-Col</button>
+              <button class="btn btn-xs" onclick="addCustomRow('divider')">＋ Line</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="ctrl-lbl" style="margin:0">BG</span>
+              <select id="st-cbg" onchange="onStyleChange()" style="width:auto;padding:4px 6px;font-size:11px">
+                <option value="white">White</option>
+                <option value="black">Black</option>
+                <option value="red">Red</option>
+              </select>
+              <span class="ctrl-lbl" style="margin:0">Border</span>
+              <select id="st-cborder" onchange="document.getElementById('st-border').value=this.value;onStyleChange()" style="width:auto;padding:4px 6px;font-size:11px">
+                <option value="thin">1px</option>
+                <option value="thick">2px</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+          </div>
+          <div id="custom-rows-list"></div>
+          <div class="hint" style="margin-top:4px">Batch fields: <code>{code}</code> <code>{title}</code> <code>{items}</code> <code>{cabinet}</code> <code>{tag}</code> · Size <b>0</b> = Auto-fit</div>
+        </div>
+
+        <div class="ctrl-grid" id="std-style-grid">
           <div>
             <label class="ctrl-lbl">Header Color</label>
             <select id="st-hdr" onchange="onStyleChange()">
@@ -762,67 +783,160 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
   </section>
 
   <!-- ================================================================== -->
-  <!-- TAB 3: BULK FLASH & UNLOCK                                         -->
+  <!-- TAB 3: FLASH (1-PAGE ZERO-CLICK DEFAULT)                           -->
   <!-- ================================================================== -->
   <section id="tab-flash" class="tab">
-    <div class="modes4">
-      <button class="mcard" id="m-bulk" onclick="setMode('bulk-callisto')">
-        <span class="badge" id="bulk-badge">0</span>
-        <span class="ico">🏷️</span>
-        <div class="t">Bulk Flash Labels</div>
-        <div class="s">Auto-unlocks stock tags + flashes Callisto US 915 · Seat tag after tag!</div>
-      </button>
-      <button class="mcard unlock" id="m-unlock" onclick="setMode('bulk-unlock')">
-        <span class="badge" id="unlock-badge">0</span>
-        <span class="ico">🔓</span>
-        <div class="t">Bulk Unlock + Badge</div>
-        <div class="s">Fast ~4 s <code>0x54</code> unlock + paints <b>UNLOCKED</b> on screen (0xFF key intact)</div>
-      </button>
-      <button class="mcard" id="m-hub" onclick="setMode('erase-and-flash-galileo')">
-        <span class="ico">📡</span>
-        <div class="t">Flash Wireless Hub</div>
-        <div class="s">Dedicated Galileo 915 hub · shows <b>UU340 WIRELESS HUB</b> on screen</div>
-      </button>
-      <button class="mcard" id="m-combo" onclick="setMode('erase-and-flash-galileo-combo')">
-        <span class="ico">🔀</span>
-        <div class="t">Flash Hub+Flasher Combo</div>
-        <div class="s">Dual-role XIAO Galileo 915 hub · shows <b>HUB + FLASHER</b> on screen</div>
-      </button>
-      <button class="mcard pause" id="m-idle" onclick="setMode('idle')">
-        <span class="ico">🛡️</span>
-        <div class="t">Safe Standby</div>
-        <div class="s">Flashing disarmed · Safe when resting in the 8-pin combo jig</div>
-      </button>
-    </div>
+    <div class="card">
+      <div class="card-title">
+        <span>Target Role</span>
+        <button class="btn btn-sm" id="btn-flash-pause" onclick="toggleFlashPause()">⏸ Pause</button>
+      </div>
+      <div class="modes4" style="grid-template-columns:1fr 1fr;margin-bottom:0">
+        <button class="mcard active" id="m-bulk" onclick="pickFlash('label')">
+          <span class="badge" id="bulk-badge">0</span>
+          <span class="ico">🏷️</span>
+          <div class="t">Label</div>
+          <div class="s">Callisto US 915 · default on power-up (auto-unlocks)</div>
+        </button>
+        <button class="mcard" id="m-hub" onclick="pickFlash('hub')">
+          <span class="ico">📡</span>
+          <div class="t">Hub</div>
+          <div class="s">Galileo 2.2" Hub · single tag (auto-pauses after flash)</div>
+        </button>
+      </div>
 
-    <div class="steps-bar">
-      <div class="step-box"><b>1 · Pick Mode Above</b>Choose Bulk Flash Labels (or Unlock Only).</div>
-      <div class="step-box"><b>2 · Seat Jig on Tag</b>Watch all 4 tiles turn green (auto-starts!).</div>
-      <div class="step-box"><b>3 · Hear Rising Tone</b>Pitch climbs 0% → 100% while you hold steady.</div>
-      <div class="step-box"><b>4 · Hero Chime = Lift!</b>Swap to next tag; <code>Tink</code> means ready again.</div>
+      <!-- Progressive Disclosure (Label only) -->
+      <div id="fl-label-opts" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <span class="hint" id="fl-mode-hint" style="margin:0">Single tag · auto-rearms after 15s cooldown</span>
+          <label class="toggle-lbl"><input type="checkbox" id="chk-repeat" onchange="toggleRepeatMode()"> Bulk mode</label>
+        </div>
+        <div id="fl-bulk-box" style="display:none;margin-top:10px;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <div style="font-size:13.5px;font-weight:800;color:var(--green)" id="fl-bulk-cnt">0 flashed</div>
+            <div class="hint" style="margin:2px 0 0">Instant re-arm on lift · no 15s wait</div>
+          </div>
+          <button class="btn btn-xs" onclick="resetBulkCounters()">Reset Counter</button>
+        </div>
+      </div>
     </div>
 
     <div class="card">
+      <div id="flash-usb-warn" class="info-box" style="display:none;margin-bottom:12px;border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.1);color:#fecaca">
+        <b>XIAO offline:</b> Plug the XIAO into USB or power it on Wi-Fi to flash.
+      </div>
+
+      <!-- Always-Active Readiness Badges -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <div class="sbox" id="fl-lready">
+          <div><div class="slbl">Label Flash Pins</div><div class="sval"><i></i><span id="fl-lready-v">0/4</span></div></div>
+          <div class="ssub" id="fl-lready-s">D7–D10 + GND</div>
+        </div>
+        <div class="sbox" id="fl-hready">
+          <div><div class="slbl">Hub UART Pins</div><div class="sval"><i></i><span id="fl-hready-v">OPEN</span></div></div>
+          <div class="ssub" id="fl-hready-s">D5–D6 + PONG</div>
+        </div>
+      </div>
+
       <div class="hero-top">
         <div>
-          <div class="headline" id="headline">Safe Standby</div>
-          <div class="subline" id="subline">Pick a mode above to arm flashing</div>
+          <div class="headline" id="headline">Ready to Flash Label</div>
+          <div class="subline" id="subline">Seat jig on any tag — auto-unlocks &amp; flashes Callisto</div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <button class="btn btn-xs" onclick="resetBulkCounters()" title="Reset session counters">Reset Count</button>
-          <div class="status-chip" id="pct">STANDBY</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-sm btn-amber" id="btn-hub-ovw" style="display:none" onclick="forceOverwriteHub()">⚡ Overwrite as Label</button>
+          <div class="status-chip blue" id="pct">READY</div>
         </div>
       </div>
       <div class="track"><div class="fill" id="fill"></div></div>
 
+      <!-- Always-Present Live View of All 8 Individual Terminals -->
       <div class="tiles4">
-        <div class="tile" id="pin7"><div class="dot"></div><div class="lbl">RESET · ESP32 D7</div><div class="val" id="mv7">—</div><div class="sub">GPIO44 · Tag A5 · Orange</div></div>
-        <div class="tile" id="pin8"><div class="dot"></div><div class="lbl">ENABLE · ESP32 D8</div><div class="val" id="mv8">—</div><div class="sub">GPIO7 · Tag A4 · Yellow</div></div>
-        <div class="tile" id="pin9"><div class="dot"></div><div class="lbl">DATA · ESP32 D9</div><div class="val" id="mv9">—</div><div class="sub">GPIO8 · Tag B4 · Green</div></div>
-        <div class="tile" id="pin10"><div class="dot"></div><div class="lbl">CLOCK · ESP32 D10</div><div class="val" id="mv10">—</div><div class="sub">GPIO9 · Tag B5 · Blue</div></div>
+        <div class="tile" id="pin7"><div class="dot"></div><div class="lbl">D7 · A5 (RST)</div><div class="val" id="mv7">—</div><div class="sub">GPIO44 · Orange</div></div>
+        <div class="tile" id="pin8"><div class="dot"></div><div class="lbl">D8 · A4 (EN)</div><div class="val" id="mv8">—</div><div class="sub">GPIO7 · Yellow</div></div>
+        <div class="tile" id="pin9"><div class="dot"></div><div class="lbl">D9 · B4 (DAT)</div><div class="val" id="mv9">—</div><div class="sub">GPIO8 · Green</div></div>
+        <div class="tile" id="pin10"><div class="dot"></div><div class="lbl">D10 · B5 (CLK)</div><div class="val" id="mv10">—</div><div class="sub">GPIO9 · Blue</div></div>
+        <div class="tile" id="pin5"><div class="dot"></div><div class="lbl">D5 · A2 (Hub RX)</div><div class="val" id="mv5">—</div><div class="sub">GPIO6 · Blue</div></div>
+        <div class="tile" id="pin6"><div class="dot"></div><div class="lbl">D6 · A3 (Hub TX)</div><div class="val" id="mv6">—</div><div class="sub">GPIO43 · Green</div></div>
+        <div class="tile" id="pingnd"><div class="dot"></div><div class="lbl">GND · B6</div><div class="val" id="mvgnd">—</div><div class="sub">Ground · Black</div></div>
+        <div class="tile" id="pinpwr"><div class="dot"></div><div class="lbl">3V3 · B1</div><div class="val" id="mvpwr">—</div><div class="sub">Power* · Red</div></div>
       </div>
 
       <div class="hist-list" id="flash-hist"></div>
+    </div>
+
+    <!-- Always-Present Wiring Schematic with All / Label / Hub Filter -->
+    <div class="card">
+      <div class="card-title">
+        <span>Wiring Schematic</span>
+        <div class="seg">
+          <button id="fwf-all" class="on" onclick="setFlashWireFilter('all')">All 8</button>
+          <button id="fwf-label" onclick="setFlashWireFilter('label')">Label</button>
+          <button id="fwf-hub" onclick="setFlashWireFilter('hub')">Hub</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase">Tag Pad Map (Back · Ribbon Left)</div>
+          <svg viewBox="0 0 430 198" style="width:100%;display:block">
+            <rect x="4" y="4" width="422" height="190" rx="12" fill="#0f281d" stroke="#22553f" stroke-width="2"/>
+            <rect x="150" y="14" width="54" height="170" rx="4" fill="#dce4f0"/>
+            <circle cx="177" cy="58" r="12" fill="#182334" stroke="#64748b" stroke-width="2"/>
+            <circle cx="177" cy="140" r="12" fill="#182334" stroke="#64748b" stroke-width="2"/>
+            <text x="14" y="22" fill="#77b89a" font-size="10" font-weight="700">A-SIDE (LEFT)</text>
+            <text x="416" y="22" fill="#77b89a" font-size="10" font-weight="700" text-anchor="end">B-SIDE (RIGHT)</text>
+            <circle cx="52" cy="52" r="11" fill="#1b2a24" stroke="#334d42"/><text x="52" y="56" fill="#5b6b82" font-size="9" font-weight="700" text-anchor="middle">A1</text>
+            <g class="fwg-hub"><circle id="fsv-5" cx="108" cy="52" r="16" fill="#163252" stroke="#58a6ff" stroke-width="2"/><text x="108" y="55" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">A2</text><text x="108" y="79" fill="#8cc5ff" font-size="9" font-weight="700" text-anchor="middle">D5 RX</text></g>
+            <g class="fwg-hub"><circle id="fsv-6" cx="52" cy="108" r="16" fill="#103628" stroke="#2dd48f" stroke-width="2"/><text x="52" y="111" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">A3</text><text x="52" y="135" fill="#8df0c4" font-size="9" font-weight="700" text-anchor="middle">D6 TX</text></g>
+            <g class="fwg-label"><circle id="fsv-8" cx="108" cy="108" r="16" fill="#3a2f0c" stroke="#facc15" stroke-width="2"/><text x="108" y="111" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">A4</text><text x="108" y="135" fill="#fef08a" font-size="9" font-weight="700" text-anchor="middle">D8 EN</text></g>
+            <g class="fwg-label"><circle id="fsv-7" cx="52" cy="162" r="16" fill="#3d220c" stroke="#fb923c" stroke-width="2"/><text x="52" y="165" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">A5</text><text x="52" y="187" fill="#fed7aa" font-size="9" font-weight="700" text-anchor="middle">D7 RST</text></g>
+            <circle cx="108" cy="162" r="11" fill="#1b2a24" stroke="#334d42"/><text x="108" y="166" fill="#5b6b82" font-size="9" font-weight="700" text-anchor="middle">A6</text>
+            <g class="fwg-shared"><circle id="fsv-pwr" cx="262" cy="52" r="16" fill="#3d1418" stroke="#ef5350" stroke-width="2"/><text x="262" y="55" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">B1</text><text x="305" y="56" fill="#fca5a5" font-size="9" font-weight="700">3V3*</text></g>
+            <circle cx="262" cy="108" r="11" fill="#1b2a24" stroke="#334d42"/><text x="262" y="112" fill="#5b6b82" font-size="9" font-weight="700" text-anchor="middle">B2</text>
+            <circle cx="318" cy="108" r="11" fill="#1b2a24" stroke="#334d42"/><text x="318" y="112" fill="#5b6b82" font-size="9" font-weight="700" text-anchor="middle">B3</text>
+            <g class="fwg-label"><circle id="fsv-9" cx="262" cy="162" r="16" fill="#0f3326" stroke="#34d399" stroke-width="2"/><text x="262" y="165" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">B4</text><text x="262" y="187" fill="#a7f3d0" font-size="9" font-weight="700" text-anchor="middle">D9 DAT</text></g>
+            <g class="fwg-label"><circle id="fsv-10" cx="318" cy="162" r="16" fill="#142d4c" stroke="#60a5fa" stroke-width="2"/><text x="318" y="165" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">B5</text><text x="318" y="187" fill="#bfdbfe" font-size="9" font-weight="700" text-anchor="middle">D10 CLK</text></g>
+            <g class="fwg-shared"><circle id="fsv-gnd" cx="374" cy="162" r="16" fill="#232c3d" stroke="#cbd5e1" stroke-width="2"/><text x="374" y="165" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">B6</text><text x="374" y="187" fill="#e2e8f0" font-size="9" font-weight="800" text-anchor="middle">GND</text></g>
+          </svg>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase">XIAO ESP32-S3 Header (USB-C Top)</div>
+          <svg viewBox="0 0 430 164" style="width:100%;display:block">
+            <rect x="135" y="12" width="160" height="144" rx="12" fill="#131c2c" stroke="#475569" stroke-width="2"/>
+            <rect x="180" y="4" width="70" height="18" rx="4" fill="#64748b"/>
+            <text x="215" y="17" fill="#0f172a" font-size="10" font-weight="800" text-anchor="middle">USB-C</text>
+            <text x="215" y="88" fill="#64748b" font-size="11" font-weight="800" text-anchor="middle">XIAO ESP32-S3</text>
+            <text x="128" y="34" fill="#64748b" font-size="9.5" text-anchor="end">D0</text><circle cx="143" cy="30" r="4" fill="#334155"/>
+            <text x="128" y="52" fill="#64748b" font-size="9.5" text-anchor="end">D1</text><circle cx="143" cy="48" r="4" fill="#334155"/>
+            <text x="128" y="70" fill="#64748b" font-size="9.5" text-anchor="end">D2</text><circle cx="143" cy="66" r="4" fill="#334155"/>
+            <text x="128" y="88" fill="#64748b" font-size="9.5" text-anchor="end">D3</text><circle cx="143" cy="84" r="4" fill="#334155"/>
+            <text x="128" y="106" fill="#64748b" font-size="9.5" text-anchor="end">D4</text><circle cx="143" cy="102" r="4" fill="#334155"/>
+            <g class="fwg-hub"><text x="128" y="124" fill="#58a6ff" font-size="10" font-weight="800" text-anchor="end">D5 → A2 (Hub RX)</text><circle cx="143" cy="120" r="5" fill="#58a6ff"/></g>
+            <g class="fwg-hub"><text x="128" y="142" fill="#2dd48f" font-size="10" font-weight="800" text-anchor="end">D6 → A3 (Hub TX)</text><circle cx="143" cy="138" r="5" fill="#2dd48f"/></g>
+            <circle cx="287" cy="30" r="4" fill="#334155"/><text x="302" y="34" fill="#64748b" font-size="9.5">5V (unused)</text>
+            <g class="fwg-shared"><circle cx="287" cy="48" r="5" fill="#e2e8f0"/><text x="302" y="52" fill="#f1f5f9" font-size="10" font-weight="800">GND → B6</text></g>
+            <g class="fwg-shared"><circle cx="287" cy="66" r="5" fill="#ef5350"/><text x="302" y="70" fill="#fca5a5" font-size="10" font-weight="800">3V3 → B1*</text></g>
+            <g class="fwg-label"><circle cx="287" cy="84" r="5" fill="#60a5fa"/><text x="302" y="88" fill="#bfdbfe" font-size="10" font-weight="800">D10 → B5 (CLK)</text></g>
+            <g class="fwg-label"><circle cx="287" cy="102" r="5" fill="#34d399"/><text x="302" y="106" fill="#a7f3d0" font-size="10" font-weight="800">D9 → B4 (DAT)</text></g>
+            <g class="fwg-label"><circle cx="287" cy="120" r="5" fill="#facc15"/><text x="302" y="124" fill="#fef08a" font-size="10" font-weight="800">D8 → A4 (EN)</text></g>
+            <g class="fwg-label"><circle cx="287" cy="138" r="5" fill="#fb923c"/><text x="302" y="142" fill="#fed7aa" font-size="10" font-weight="800">D7 → A5 (RST)</text></g>
+          </svg>
+        </div>
+      </div>
+
+      <table class="w-tbl" id="fl-wire-tbl">
+        <thead><tr><th>Role</th><th>XIAO</th><th>GPIO</th><th>Tag Pad</th><th>Signal</th></tr></thead>
+        <tbody>
+          <tr data-role="shared"><td><span class="w-role wr-sh">Both</span></td><td><b>GND</b></td><td>—</td><td><b>B6</b></td><td>Common Ground (Black)</td></tr>
+          <tr data-role="shared"><td><span class="w-role wr-sh">Both</span></td><td><b>3V3</b></td><td>3.3V</td><td><b>B1</b></td><td>+3.3V Power (Red · <b>remove coin cells if connected!</b>)</td></tr>
+          <tr data-role="label"><td><span class="w-role wr-fl">Label</span></td><td><b>D7</b></td><td>GPIO44</td><td><b>A5</b></td><td><code>RESET_N</code> (Orange)</td></tr>
+          <tr data-role="label"><td><span class="w-role wr-fl">Label</span></td><td><b>D8</b></td><td>GPIO7</td><td><b>A4</b></td><td><code>DBG_EN</code> (Yellow)</td></tr>
+          <tr data-role="label"><td><span class="w-role wr-fl">Label</span></td><td><b>D9</b></td><td>GPIO8</td><td><b>B4</b></td><td><code>DBG_DATA</code> (Green)</td></tr>
+          <tr data-role="label"><td><span class="w-role wr-fl">Label</span></td><td><b>D10</b></td><td>GPIO9</td><td><b>B5</b></td><td><code>DBG_CLK</code> (Blue)</td></tr>
+          <tr data-role="hub"><td><span class="w-role wr-hub">Hub</span></td><td><b>D5</b></td><td>GPIO6</td><td><b>A2</b></td><td>Hub UART RX (Blue)</td></tr>
+          <tr data-role="hub"><td><span class="w-role wr-hub">Hub</span></td><td><b>D6</b></td><td>GPIO43</td><td><b>A3</b></td><td>Hub UART TX (Green)</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
@@ -879,7 +993,7 @@ iframe{flex:1;width:100%;border:none;min-height:calc(100vh - 102px);background:#
 <script>
 let curState = {};
 let frameLoaded = false;
-let connMode = 'wired';
+let connMode = 'auto';
 
 // Batch Studio state
 let batchStyle = {};
@@ -917,8 +1031,9 @@ function showTab(name){
 
 function setConnMode(m){
   connMode = m;
-  for(const k of ['wired','wifi','dedicated']){
-    document.getElementById('cm-'+k).classList.toggle('on', k===m);
+  for(const k of ['auto','wired','wifi','dedicated']){
+    const el = document.getElementById('cm-'+k);
+    if(el) el.classList.toggle('on', k===m);
     const bx = document.getElementById('box-'+k);
     if(bx) bx.classList.toggle('show', k===m);
   }
@@ -949,7 +1064,37 @@ async function post(url, body){
   return r.json();
 }
 
+let lastActiveRole = 'label';
+function setFlashWireFilter(mode){
+  for(const k of ['all','label','hub']){
+    const b = document.getElementById('fwf-'+k);
+    if(b) b.classList.toggle('on', k===mode);
+  }
+  const sL = (mode === 'all' || mode === 'label');
+  const sH = (mode === 'all' || mode === 'hub');
+  document.querySelectorAll('.fwg-label').forEach(el => { el.classList.toggle('wire-on', sL); el.classList.toggle('wire-dim', !sL); });
+  document.querySelectorAll('.fwg-hub').forEach(el => { el.classList.toggle('wire-on', sH); el.classList.toggle('wire-dim', !sH); });
+  document.querySelectorAll('#fl-wire-tbl tbody tr').forEach(tr => {
+    const r = tr.getAttribute('data-role');
+    const on = r === 'shared' || (r === 'label' && sL) || (r === 'hub' && sH);
+    tr.classList.toggle('w-dim', !on);
+  });
+}
 async function setMode(mode){ await post('/api/mode', {mode}); poll(); }
+async function pickFlash(kind){
+  lastActiveRole = kind;
+  const rep = !!(document.getElementById('chk-repeat') && document.getElementById('chk-repeat').checked);
+  if(kind === 'label') return setMode(rep ? 'bulk-callisto' : 'flash-label');
+  if(kind === 'hub') return setMode('erase-and-flash-galileo');
+}
+async function toggleRepeatMode(){
+  return pickFlash('label');
+}
+async function toggleFlashPause(){
+  if(curState.mode === 'idle') return pickFlash(lastActiveRole);
+  return setMode('idle');
+}
+async function forceOverwriteHub(){ await post('/api/flash/overwrite', {}); poll(); }
 async function resetBulkCounters(){ await post('/api/bulk/reset', {}); poll(); }
 async function toggleLive8(enabled){ await post('/api/live8', {enabled}); poll(); }
 async function toggleSound(){ await post('/api/sound', {enabled: !curState.sound_enabled}); poll(); }
@@ -1003,13 +1148,21 @@ async function updateXiaoFw(){
   poll();
 }
 
+function primaryHubAction(){
+  if(curState.hub_running){
+    showTab('batch');
+  } else {
+    toggleHub();
+  }
+}
+
 async function toggleHub(){
   if(curState.hub_running){
     await post('/api/hub/stop');
     frameLoaded = false;
   } else {
     const port = document.getElementById('hub-port').value;
-    const wifi_host = document.getElementById('wifi-host').value.trim() || 'uu340.local';
+    const wifi_host = document.getElementById('wifi-host').value.trim();
     await post('/api/hub/start', {conn_mode: connMode, port, wifi_host});
   }
   setTimeout(poll, 350);
@@ -1114,7 +1267,124 @@ function renderSavedStyles(){
   }
 }
 
+const DEF_CUSTOM_ROWS = [
+  {kind:'split', text:'{title}', right:'{code}', size:16, weight:'bold', align:'left', fg:'white', bg:'red', pad:5, rule:false},
+  {kind:'text', text:'{items}', right:'', size:12, weight:'regular', align:'left', fg:'black', bg:'white', pad:5, rule:true},
+  {kind:'split', text:'{cabinet}', right:'{tag}', size:10, weight:'mono', align:'left', fg:'red', bg:'white', pad:3, rule:false},
+];
+
+function ensureCustomRows(){
+  if(!Array.isArray(batchStyle.custom_rows) || !batchStyle.custom_rows.length){
+    batchStyle.custom_rows = DEF_CUSTOM_ROWS.map(r => ({...r}));
+  }
+}
+
+function addCustomRow(kind){
+  ensureCustomRows();
+  if(kind === 'divider'){
+    batchStyle.custom_rows.push({kind:'divider', text:'', right:'', size:10, weight:'regular', align:'left', fg:'red', bg:'white', pad:3, rule:false});
+  } else if(kind === 'split'){
+    batchStyle.custom_rows.push({kind:'split', text:'Left', right:'Right', size:12, weight:'bold', align:'left', fg:'black', bg:'white', pad:4, rule:false});
+  } else {
+    batchStyle.custom_rows.push({kind:'text', text:'New Row', right:'', size:14, weight:'bold', align:'center', fg:'black', bg:'white', pad:4, rule:false});
+  }
+  renderCustomRowsEditor();
+  scheduleSaveAndPreview();
+}
+
+function moveCustomRow(idx, dir){
+  ensureCustomRows();
+  const ni = idx + dir;
+  if(ni < 0 || ni >= batchStyle.custom_rows.length) return;
+  const tmp = batchStyle.custom_rows[idx];
+  batchStyle.custom_rows[idx] = batchStyle.custom_rows[ni];
+  batchStyle.custom_rows[ni] = tmp;
+  renderCustomRowsEditor();
+  scheduleSaveAndPreview();
+}
+
+function delCustomRow(idx){
+  ensureCustomRows();
+  if(batchStyle.custom_rows.length <= 1) return;
+  batchStyle.custom_rows.splice(idx, 1);
+  renderCustomRowsEditor();
+  scheduleSaveAndPreview();
+}
+
+function renderCustomRowsEditor(){
+  const box = document.getElementById('custom-rows-list');
+  if(!box) return;
+  ensureCustomRows();
+  box.innerHTML = '';
+  batchStyle.custom_rows.forEach((row, idx) => {
+    const d = document.createElement('div');
+    d.className = 'crow';
+    const top = document.createElement('div');
+    top.className = 'crow-top';
+    const klbl = row.kind === 'split' ? '2-Col Row' : (row.kind === 'divider' ? 'Divider Line' : 'Text Row');
+    top.innerHTML = `<span style="font-size:11px;font-weight:800;color:var(--blue)">#${idx+1} · ${klbl}</span>`;
+    const acts = document.createElement('div');
+    acts.style.cssText = 'display:flex;gap:4px';
+    acts.innerHTML = `<button class="btn btn-xs" onclick="moveCustomRow(${idx},-1)">↑</button><button class="btn btn-xs" onclick="moveCustomRow(${idx},1)">↓</button><button class="btn btn-xs btn-stop" onclick="delCustomRow(${idx})">✕</button>`;
+    top.appendChild(acts);
+    d.appendChild(top);
+
+    if(row.kind === 'text' || row.kind === 'split'){
+      const inpRow = document.createElement('div');
+      inpRow.style.cssText = row.kind === 'split' ? 'display:grid;grid-template-columns:1.4fr 1fr;gap:5px' : '';
+      const t1 = document.createElement('input');
+      t1.type = 'text'; t1.value = row.text || ''; t1.placeholder = row.kind === 'split' ? 'Left text (e.g. {title})' : 'Row text (e.g. {items})';
+      t1.oninput = () => { row.text = t1.value; scheduleSaveAndPreview(); };
+      inpRow.appendChild(t1);
+      if(row.kind === 'split'){
+        const t2 = document.createElement('input');
+        t2.type = 'text'; t2.value = row.right || ''; t2.placeholder = 'Right (e.g. {code})';
+        t2.oninput = () => { row.right = t2.value; scheduleSaveAndPreview(); };
+        inpRow.appendChild(t2);
+      }
+      d.appendChild(inpRow);
+    }
+
+    const ctl = document.createElement('div');
+    ctl.className = 'crow-ctl';
+    const mkSel = (opts, cur, fn, title) => {
+      const s = document.createElement('select'); s.title = title;
+      for(const [v, l] of opts){ const o = document.createElement('option'); o.value = v; o.textContent = l; s.appendChild(o); }
+      s.value = String(cur); s.onchange = () => { fn(s.value); scheduleSaveAndPreview(); };
+      return s;
+    };
+    if(row.kind !== 'divider'){
+      const szOpts = [['0','Auto'],...[10,11,12,13,14,16,18,20,24,28,32,38,44].map(n => [String(n), n+'px'])];
+      ctl.appendChild(mkSel(szOpts, row.size ?? 14, v => row.size = Number(v), 'Font size'));
+      ctl.appendChild(mkSel([['bold','Bold'],['regular','Reg'],['mono','Mono']], row.weight||'bold', v => row.weight = v, 'Font style'));
+      if(row.kind === 'text'){
+        ctl.appendChild(mkSel([['left','Align L'],['center','Align C'],['right','Align R']], row.align||'center', v => row.align = v, 'Alignment'));
+      } else {
+        ctl.appendChild(mkSel([['0','Pad 0'],['2','Pad 2'],['4','Pad 4'],['6','Pad 6'],['9','Pad 9']], row.pad ?? 4, v => row.pad = Number(v), 'Padding'));
+      }
+      ctl.appendChild(mkSel([['black','Ink Blk'],['white','Ink Wht'],['red','Ink Red']], row.fg||'black', v => row.fg = v, 'Text color'));
+      ctl.appendChild(mkSel([['white','BG Wht'],['black','BG Blk'],['red','BG Red']], row.bg||'white', v => row.bg = v, 'Row fill'));
+      if(row.kind === 'text'){
+        ctl.appendChild(mkSel([['0','Pad 0'],['2','Pad 2'],['4','Pad 4'],['6','Pad 6'],['9','Pad 9']], row.pad ?? 4, v => row.pad = Number(v), 'Padding'));
+      }
+      const rlbl = document.createElement('label');
+      rlbl.className = 'toggle-lbl'; rlbl.style.fontSize = '11px'; rlbl.style.gridColumn = 'span 2';
+      const rchk = document.createElement('input'); rchk.type = 'checkbox'; rchk.checked = !!row.rule;
+      rchk.onchange = () => { row.rule = rchk.checked; scheduleSaveAndPreview(); };
+      rlbl.appendChild(rchk); rlbl.appendChild(document.createTextNode('Bottom line'));
+      ctl.appendChild(rlbl);
+    } else {
+      ctl.appendChild(mkSel([['black','Line Blk'],['red','Line Red'],['white','Line Wht']], row.fg||'red', v => row.fg = v, 'Line color'));
+      ctl.appendChild(mkSel([['white','BG Wht'],['black','BG Blk'],['red','BG Red']], row.bg||'white', v => row.bg = v, 'Row fill'));
+      ctl.appendChild(mkSel([['1','Pad 1'],['3','Pad 3'],['5','Pad 5'],['8','Pad 8']], row.pad ?? 3, v => row.pad = Number(v), 'Padding'));
+    }
+    d.appendChild(ctl);
+    box.appendChild(d);
+  });
+}
+
 function syncStyleInputs(){
+  const isCust = (batchStyle.layout === 'custom');
   document.getElementById('st-layout').value = batchStyle.layout || 'banner';
   document.getElementById('st-hdr').value = batchStyle.header_color || 'red';
   document.getElementById('st-acc').value = batchStyle.accent_color || 'red';
@@ -1127,13 +1397,22 @@ function syncStyleInputs(){
   document.getElementById('st-tid').checked = !!batchStyle.show_tag_id;
   document.getElementById('st-upper').checked = batchStyle.uppercase_title !== false;
   document.getElementById('st-flip').checked = !!batchStyle.flip_180;
+  const cbg = document.getElementById('st-cbg');
+  if(cbg) cbg.value = batchStyle.custom_bg || 'white';
+  const cbdr = document.getElementById('st-cborder');
+  if(cbdr) cbdr.value = batchStyle.border || 'thin';
+  document.getElementById('custom-rows-panel').style.display = isCust ? '' : 'none';
+  document.getElementById('std-style-grid').style.display = isCust ? 'none' : '';
+  if(isCust) renderCustomRowsEditor();
 }
 
 function onStyleChange(){
+  const nextLayout = document.getElementById('st-layout').value;
+  if(nextLayout === 'custom') ensureCustomRows();
   batchStyle = {
     ...batchStyle,
-    name: 'Custom',
-    layout: document.getElementById('st-layout').value,
+    name: nextLayout === 'custom' ? 'Custom Rows' : 'Custom',
+    layout: nextLayout,
     header_color: document.getElementById('st-hdr').value,
     accent_color: document.getElementById('st-acc').value,
     border: document.getElementById('st-border').value,
@@ -1145,7 +1424,9 @@ function onStyleChange(){
     show_tag_id: document.getElementById('st-tid').checked,
     uppercase_title: document.getElementById('st-upper').checked,
     flip_180: document.getElementById('st-flip').checked,
+    custom_bg: (document.getElementById('st-cbg') && document.getElementById('st-cbg').value) || 'white',
   };
+  syncStyleInputs();
   renderPresetButtons();
   scheduleSaveAndPreview();
 }
@@ -1312,6 +1593,16 @@ async function renderLivePreview(){
   try{
     const r = await post('/api/batch/render', {item: it, style: batchStyle});
     if(r.png) document.getElementById('live-epd').src = r.png;
+    const ym = document.getElementById('prev-ymeter');
+    if(ym){
+      if(batchStyle.layout === 'custom' && typeof r.used_h === 'number'){
+        ym.textContent = `Y: ${r.used_h}/104 px` + (r.used_h > 104 ? ' (clips!)' : '');
+        ym.className = 'ymeter' + (r.used_h > 104 ? ' over' : '');
+      } else {
+        ym.textContent = '212×104';
+        ym.className = 'ymeter';
+      }
+    }
   }catch(e){}
 }
 
@@ -1600,7 +1891,10 @@ function setPad(svgId, tileId, valId, st, valTxt){
   if(val) val.textContent = valTxt;
 }
 
+let pollBusy = false;
 async function poll(){
+  if(pollBusy) return;
+  pollBusy = true;
   try{
     const d = await (await fetch(apiUrl('/data'),{cache:'no-store'})).json();
     curState = d;
@@ -1613,155 +1907,180 @@ async function poll(){
     // Sound pill
     const ps = document.getElementById('p-sound');
     ps.className = d.sound_enabled ? 'pill ok' : 'pill';
-    ps.textContent = d.sound_enabled ? '🔊 Sound On' : '🔇 Muted';
+    ps.textContent = d.sound_enabled ? '🔊 Sound' : '🔇 Muted';
 
-    // Top pills + 3-Step High-Visibility Status Strip
-    const px = document.getElementById('p-xiao'), pxt = document.getElementById('p-xiao-t');
+    // 3-Step Status Strip
     const sbX = document.getElementById('sb-xiao'), sbXv = document.getElementById('sb-xiao-v'), sbXs = document.getElementById('sb-xiao-s');
+    const wifiUp = !!(d.wifi && d.wifi.online);
     if(d.adapter === 'online'){
-      px.className = 'pill ok'; pxt.textContent = 'XIAO: ONLINE';
-      sbX.className = 'sbox ok'; sbXv.textContent = 'ONLINE'; sbXs.textContent = (d.flasher_port||'USB').replace('/dev/cu.','');
+      sbX.className = 'sbox ok'; sbXv.textContent = 'USB'; sbXs.textContent = (d.wifi && d.wifi.sta && d.wifi.sta !== '-') ? d.wifi.sta : 'Connected';
     } else if(d.adapter === 'bridge'){
-      px.className = 'pill ok'; pxt.textContent = 'XIAO: BRIDGE';
-      sbX.className = 'sbox ok'; sbXv.textContent = 'ONLINE (BRIDGE)'; sbXs.textContent = 'USB UART active';
+      sbX.className = 'sbox ok'; sbXv.textContent = 'USB'; sbXs.textContent = 'Hub active';
     } else if(d.adapter === 'updating'){
-      px.className = 'pill warn'; pxt.textContent = 'XIAO: UPDATING';
-      sbX.className = 'sbox warn'; sbXv.textContent = 'UPDATING'; sbXs.textContent = 'Flashing fw…';
+      sbX.className = 'sbox warn'; sbXv.textContent = 'UPDATING'; sbXs.textContent = '';
+    } else if(wifiUp){
+      sbX.className = 'sbox ok'; sbXv.textContent = 'WI-FI'; sbXs.textContent = d.wifi.sta || 'Online';
     } else {
-      px.className = 'pill err'; pxt.textContent = 'XIAO: OFFLINE';
-      sbX.className = 'sbox err'; sbXv.textContent = 'OFFLINE'; sbXs.textContent = 'Replug USB-C';
+      sbX.className = 'sbox err'; sbXv.textContent = 'OFFLINE'; sbXs.textContent = '';
     }
 
-    const ph = document.getElementById('p-hub'), pht = document.getElementById('p-hub-t');
     const sbH = document.getElementById('sb-hub'), sbHv = document.getElementById('sb-hub-v'), sbHs = document.getElementById('sb-hub-s');
     const sbS = document.getElementById('sb-srv'), sbSv = document.getElementById('sb-srv-v'), sbSs = document.getElementById('sb-srv-s');
     if(hp.pong){
-      ph.className = 'pill ok'; pht.textContent = 'HUB: ONLINE';
-      sbH.className = 'sbox ok'; sbHv.textContent = 'ONLINE'; sbHs.textContent = hp.rtt_ms ? `PONG ${hp.rtt_ms} ms` : 'PONG ✓';
+      sbH.className = 'sbox ok'; sbHv.textContent = 'ONLINE'; sbHs.textContent = hp.rtt_ms ? `${hp.rtt_ms} ms` : 'PONG ✓';
     } else if(hp.tx){
-      ph.className = 'pill warn'; pht.textContent = 'HUB: A3 HIGH';
-      sbH.className = 'sbox warn'; sbHv.textContent = 'A3 HIGH'; sbHs.textContent = 'Check A2 (D5)';
+      sbH.className = 'sbox warn'; sbHv.textContent = 'CHECK A2'; sbHs.textContent = 'A3 ✓';
+    } else if(hp.rx && hp.d5_mv >= 1000){
+      sbH.className = 'sbox warn'; sbHv.textContent = 'CHECK A3'; sbHs.textContent = `A2 ${(hp.d5_mv/1000).toFixed(1)}V`;
     } else {
-      ph.className = 'pill err'; pht.textContent = 'HUB: OFFLINE';
-      sbH.className = 'sbox err'; sbHv.textContent = 'OFFLINE'; sbHs.textContent = 'No PONG';
+      sbH.className = 'sbox err'; sbHv.textContent = 'OFFLINE'; sbHs.textContent = '';
     }
     if(d.hub_running){
-      sbS.className = 'sbox ok'; sbSv.textContent = 'RUNNING'; sbSs.textContent = `${hp.tags||0} tag(s) · US 915`;
+      sbS.className = 'sbox ok'; sbSv.textContent = 'READY'; sbSs.textContent = `${hp.tags||0} tag(s)`;
     } else {
-      sbS.className = 'sbox'; sbSv.textContent = 'STOPPED'; sbSs.textContent = 'Click Start Hub';
+      sbS.className = 'sbox'; sbSv.textContent = 'OFF'; sbSs.textContent = '';
     }
 
-    // Truthful individual pin states
+    // Truthful individual pin states (always active whenever XIAO is online!)
     const online = d.adapter === 'online';
-    const flashActive = online && (live8 || d.mode !== 'idle');
+    const xiaoLive = online || wifiUp;
+    const flashActive = online;
     const okA5 = flashActive && !!p.d7[2];
     const okA4 = flashActive && !!p.d8[2];
     const okB4 = flashActive && !!p.d9[2];
     const okB5 = flashActive && !!p.d10[2];
     const clampedAny = flashActive && ((p.d8[1] > 0 && p.d8[1] <= 30) || (p.d9[1] > 0 && p.d9[1] <= 30) || (p.d10[1] > 0 && p.d10[1] <= 30));
-    const okA3 = !!(hp.pong || (online && hp.d6_hi >= 8));
+    const okA3 = !!(hp.pong || (xiaoLive && hp.d6_hi >= 8));
     const okA2 = !!hp.pong;
     const okGnd = !!(okA3 || okA5 || okA4 || okB4 || okB5 || clampedAny);
     const okPwr = !!(okA3 || okA5);
 
-    setPad('svg-a3','pt-a3','pv-a3', okA3?'ok':'off', hp.pong?'PONG ✓ (HIGH)':(okA3?`HIGH ✓ (${hp.d6_hi}/10)`:(online?`Open (${hp.d6_hi||0}/${hp.d6_tot||10})`:(d.hub_running?'Bridge active':'XIAO offline'))));
-    setPad('svg-a2','pt-a2','pv-a2', okA2?'ok':(okA3?'warn':'off'), okA2?`PONG ${hp.rtt_ms||0} ms ✓`:(okA3?`Check A2 (${hp.d5_mv||0} mV)`:(online?'Needs PONG lock':(d.hub_running?'Bridge active':'XIAO offline'))));
-    setPad('svg-b6','pt-b6','pv-b6', okGnd?'ok':'off', okGnd?'Closed return ✓':(online?'No closed pad yet':'XIAO offline'));
-    setPad('svg-b1','pt-b1','pv-b1', okPwr?'ok':(okGnd?'warn':'off'), okPwr?'3V active ✓':(okGnd?'GND ok · check power':'Unconfirmed'));
-
-    if(flashActive){
-      setPad('svg-a5','pt-a5','pv-a5', okA5?'ok':'off', okA5?'HIGH ✓ (10/10)':`D7: ${p.d7[0]}/${p.d7[1]}`);
-      setPad('svg-a4','pt-a4','pv-a4', okA4?'ok':'off', `D8: ${p.d8[0]}–${p.d8[1]} mV${okA4?' ✓':''}`);
-      setPad('svg-b4','pt-b4','pv-b4', okB4?'ok':'off', `D9: ${p.d9[0]}–${p.d9[1]} mV${okB4?' ✓':''}`);
-      setPad('svg-b5','pt-b5','pv-b5', okB5?'ok':'off', `D10: ${p.d10[0]}–${p.d10[1]} mV${okB5?' ✓':''}`);
-    } else {
-      const mtxt = d.hub_running ? 'Hi-Z (Hub active)' : (online ? 'Hi-Z (toggle on)' : 'XIAO offline');
-      setPad('svg-a5','pt-a5','pv-a5','dim',mtxt);
-      setPad('svg-a4','pt-a4','pv-a4','dim',mtxt);
-      setPad('svg-b4','pt-b4','pv-b4','dim',mtxt);
-      setPad('svg-b5','pt-b5','pv-b5','dim',mtxt);
-    }
+    setPad('svg-a3','pt-a3','pv-a3', okA3?'ok':'off', hp.pong?'PONG ✓ (HIGH)':(okA3?`HIGH ✓ (${hp.d6_hi}/10)`:(xiaoLive?`Open (${hp.d6_hi||0}/${hp.d6_tot||10})`:'XIAO offline')));
+    setPad('svg-a2','pt-a2','pv-a2', okA2?'ok':(okA3?'warn':'off'), okA2?`PONG ${hp.rtt_ms||0} ms ✓`:(okA3?'Check A2 (no PONG)':(xiaoLive?'Waiting for PONG':'XIAO offline')));
+    setPad('svg-b6','pt-b6','pv-b6', okGnd?'ok':'off', okGnd?'Closed ✓':(xiaoLive?'Open':'XIAO offline'));
+    setPad('svg-b1','pt-b1','pv-b1', okPwr?'ok':(okGnd?'warn':'off'), okPwr?'3V active ✓':(okGnd?'Check power':'Open'));
 
     // Hub Hero
     const hHead = document.getElementById('h-headline'), hSub = document.getElementById('h-subline');
     const hChip = document.getElementById('h-chip'), hFill = document.getElementById('h-fill');
-    if(d.adapter === 'offline' && !d.hub_running){
-      hHead.textContent = 'XIAO Offline — Replug USB-C';
-      hSub.textContent = 'Unplug and replug the XIAO USB-C cable once to resume live monitoring';
+    if(!xiaoLive && !d.hub_running){
+      hHead.textContent = 'XIAO Offline';
+      hSub.textContent = '';
       hChip.className = 'status-chip err'; hChip.textContent = 'OFFLINE'; hFill.style.width = '0%';
     } else if(d.hub_running && hp.pong){
-      hHead.textContent = 'Hub Running · US 915 MHz';
-      hSub.textContent = `${hp.tags||0} label(s) heard · Open Batch Labels or Fleet to push images wirelessly`;
-      hChip.className = 'status-chip ok'; hChip.textContent = hp.rtt_ms ? `LIVE · ${hp.rtt_ms} ms` : 'LIVE ✓'; hFill.style.width = '100%';
+      hHead.textContent = 'Hub Ready';
+      hSub.textContent = `${hp.tags||0} tag(s) · US 915 MHz`;
+      hChip.className = 'status-chip ok'; hChip.textContent = 'READY ✓'; hFill.style.width = '100%';
     } else if(d.hub_running){
-      hHead.textContent = 'Hub Server Running — Waiting for Galileo PONG';
-      hSub.textContent = 'Seat Hub tag or click Re-engage Bridge below';
-      hChip.className = 'status-chip warn'; hChip.textContent = 'NO PONG'; hFill.style.width = '35%';
+      hHead.textContent = 'Seat Hub Tag';
+      hSub.textContent = 'Waiting for PONG';
+      hChip.className = 'status-chip warn'; hChip.textContent = 'WAITING'; hFill.style.width = '45%';
     } else if(okA2){
-      hHead.textContent = `Galileo Hub Locked · PONG ${hp.rtt_ms||0} ms`;
-      hSub.textContent = `${hp.tags||0} label(s) heard · Click Start Hub below to push toolbox labels`;
+      hHead.textContent = 'Hub Locked ✓';
+      hSub.textContent = '';
       hChip.className = 'status-chip ok'; hChip.textContent = 'LOCKED ✓'; hFill.style.width = '100%';
     } else if(okA3){
-      hHead.textContent = 'Hub Signal Active (A3 HIGH) — Check A2 (D5)';
-      hSub.textContent = 'Power, GND & A3 confirmed — seat Blue D5 → A2 for PONG lock';
-      hChip.className = 'status-chip warn'; hChip.textContent = 'A3 HIGH'; hFill.style.width = '65%';
-    } else if(okGnd){
-      hHead.textContent = 'Ground Contact Detected — Waiting for A3 (D6)';
-      hSub.textContent = 'GND return confirmed — seat Green D6 → A3 & verify tag power';
-      hChip.className = 'status-chip warn'; hChip.textContent = 'GND OK'; hFill.style.width = '30%';
+      hHead.textContent = 'Check A2 (D5)';
+      hSub.textContent = 'A3 ✓';
+      hChip.className = 'status-chip warn'; hChip.textContent = 'A3 ✓'; hFill.style.width = '65%';
     } else {
-      hHead.textContent = 'Waiting for Galileo Hub';
-      hSub.textContent = 'Seat jig on Hub tag (B6 GND · A2 D5 · A3 D6) — pads glow green live as they contact';
+      hHead.textContent = 'Seat Hub Tag';
+      hSub.textContent = '';
       hChip.className = 'status-chip'; hChip.textContent = 'WAITING'; hFill.style.width = '0%';
     }
 
-    const bh = document.getElementById('btn-hub');
-    bh.textContent = d.hub_running ? '■ Stop Hub' : '▶ Start Hub (US 915 MHz)';
-    bh.className = d.hub_running ? 'btn btn-stop' : 'btn btn-go';
+    const bp = document.getElementById('btn-primary-hub');
+    const bd = document.getElementById('btn-disconnect-hub');
+    if(d.hub_running){
+      bp.textContent = '📦 Send Labels →';
+      bp.className = 'btn btn-blue';
+      bd.style.display = 'inline-flex';
+    } else {
+      bp.textContent = '▶ Connect Hub';
+      bp.className = 'btn btn-go';
+      bd.style.display = 'none';
+    }
     document.getElementById('btn-reengage').style.display = d.hub_running ? 'inline-flex' : 'none';
-    document.getElementById('btn-open-batch').style.display = d.hub_running ? 'inline-flex' : 'none';
     document.getElementById('lbl-mode-txt').textContent = 'ShelfKit Fleet · US 915 MHz' + (d.hub_mode==='wifi' ? ' · Wi-Fi' : ' · USB');
 
     if(d.wifi) document.getElementById('wi-sta').textContent = (d.wifi.sta && d.wifi.sta !== '-') ? `${d.wifi.sta} (${d.wifi.ssid})` : 'Not connected';
+    if(d.wifi && d.wifi.sta && d.wifi.sta !== '-'){
+      const wh = document.getElementById('wifi-host');
+      if(wh && document.activeElement !== wh && (!wh.value || wh.value === 'uu340.local')) wh.value = d.wifi.sta;
+    }
     if(d.wifi_msg) document.getElementById('wifi-msg').textContent = d.wifi_msg;
     if(d.bridge_status) document.getElementById('bridge-st').textContent = d.bridge_status;
     document.getElementById('btn-bridge').disabled = !!d.bridge_busy;
 
-    // Flash tab
+    // Flash tab (1-page, 2-role, progressive Bulk disclosure, always-active 8 terminals)
     const isIdle = d.mode === 'idle';
-    document.getElementById('m-bulk').classList.toggle('active', d.mode==='bulk-callisto');
-    document.getElementById('m-unlock').classList.toggle('active', d.mode==='bulk-unlock');
-    document.getElementById('m-hub').classList.toggle('active', d.mode==='erase-and-flash-galileo');
-    document.getElementById('m-combo').classList.toggle('active', d.mode==='erase-and-flash-galileo-combo');
-    document.getElementById('m-idle').classList.toggle('active', isIdle);
+    const isHubRole = (d.mode === 'erase-and-flash-galileo' || d.mode === 'erase-and-flash-galileo-combo') || (isIdle && lastActiveRole === 'hub');
+    const isLabelRole = !isHubRole;
+    if(!isIdle) lastActiveRole = isHubRole ? 'hub' : 'label';
+    const isRep = (d.mode === 'bulk-callisto');
+    const chkRep = document.getElementById('chk-repeat');
+    if(chkRep && document.activeElement !== chkRep && !isIdle) chkRep.checked = isRep;
+    const usbWarn = document.getElementById('flash-usb-warn');
+    if(usbWarn) usbWarn.style.display = (d.adapter === 'online') ? 'none' : '';
+    document.getElementById('m-bulk').classList.toggle('active', isLabelRole);
+    document.getElementById('m-hub').classList.toggle('active', isHubRole);
+    document.getElementById('fl-label-opts').style.display = isLabelRole ? '' : 'none';
+    document.getElementById('fl-bulk-box').style.display = (isLabelRole && isRep) ? 'flex' : 'none';
+    document.getElementById('fl-bulk-cnt').textContent = (d.bulk_count||0) + ' flashed';
+    const cdRem = Math.max(0, Math.ceil((d.cooldown_until||0) - Date.now()/1000));
+    document.getElementById('fl-mode-hint').textContent = isRep
+      ? 'Bulk active · instant re-arm on lift'
+      : (cdRem > 0 ? `Cooldown · auto-rearms in ${cdRem}s` : 'Single tag · auto-rearms after 15s cooldown');
+
+    const bfp = document.getElementById('btn-flash-pause');
+    bfp.textContent = isIdle ? '▶ Resume' : '⏸ Pause';
+    bfp.className = isIdle ? 'btn btn-sm btn-amber' : 'btn btn-sm';
+    document.getElementById('btn-hub-ovw').style.display = d.hub_guard ? 'inline-flex' : 'none';
 
     const bb = document.getElementById('bulk-badge');
     bb.textContent = d.bulk_count + ' done'; bb.classList.toggle('show', d.bulk_count > 0);
-    const ub = document.getElementById('unlock-badge');
-    ub.textContent = (d.unlock_count||0) + ' wiped'; ub.classList.toggle('show', (d.unlock_count||0) > 0);
     const nf = document.getElementById('nb-flash');
-    const totF = (d.bulk_count||0) + (d.unlock_count||0);
-    nf.textContent = totF; nf.classList.toggle('show', totF > 0);
+    nf.textContent = d.bulk_count||0; nf.classList.toggle('show', (d.bulk_count||0) > 0);
 
-    document.getElementById('headline').textContent = isIdle ? 'Safe Standby' : (d.headline || 'Ready');
-    document.getElementById('subline').textContent = isIdle
-      ? 'Flashing is disarmed · Pick Bulk Flash Labels or Bulk Unlock Only above to start'
+    // Always-active Readiness Badges
+    const nOk = (okA5?1:0)+(okA4?1:0)+(okB4?1:0)+(okB5?1:0);
+    const flLR = document.getElementById('fl-lready'), flLRv = document.getElementById('fl-lready-v');
+    flLR.className = 'sbox ' + (nOk===4 ? 'ok' : (nOk>0 ? 'warn' : ''));
+    flLRv.textContent = nOk===4 ? 'READY ✓' : `${nOk}/4`;
+    const flHR = document.getElementById('fl-hready'), flHRv = document.getElementById('fl-hready-v');
+    flHR.className = 'sbox ' + (okA2 ? 'ok' : (okA3 ? 'warn' : ''));
+    flHRv.textContent = okA2 ? `READY (${hp.rtt_ms||0}ms)` : (okA3 ? 'CHECK A2' : 'OPEN');
+
+    document.getElementById('headline').textContent = !online ? 'XIAO Offline' : (d.headline || 'Ready');
+    document.getElementById('subline').textContent = !online
+      ? 'Connect XIAO via USB or power it on Wi-Fi'
       : (d.subline || d.last_result || '');
     const pct = d.page_total > 0 ? Math.round(d.page_cur * 100 / d.page_total) : 0;
     document.getElementById('fill').style.width = (d.stage==='running' || d.stage==='done') ? pct + '%' : '0%';
     const fChip = document.getElementById('pct');
-    if(isIdle){ fChip.className = 'status-chip warn'; fChip.textContent = 'STANDBY'; }
+    if(isIdle){ fChip.className = 'status-chip warn'; fChip.textContent = 'PAUSED'; }
     else if(d.stage==='running' || d.stage==='done'){ fChip.className = 'status-chip ok'; fChip.textContent = pct + '%'; }
-    else { fChip.className = 'status-chip blue'; fChip.textContent = `ARMED · ${d.ok_count||0}/4`; }
+    else if(cdRem > 0){ fChip.className = 'status-chip warn'; fChip.textContent = `WAIT ${cdRem}s`; }
+    else { fChip.className = 'status-chip blue'; fChip.textContent = `ARMED · ${nOk}/4`; }
 
-    document.getElementById('pin7').classList.toggle('ok', !!(flashActive && p.d7[2]));
-    document.getElementById('pin8').classList.toggle('ok', !!(flashActive && p.d8[2]));
-    document.getElementById('pin9').classList.toggle('ok', !!(flashActive && p.d9[2]));
-    document.getElementById('pin10').classList.toggle('ok', !!(flashActive && p.d10[2]));
-    document.getElementById('mv7').textContent = flashActive ? `${p.d7[0]}/${p.d7[1]}` : '—';
-    document.getElementById('mv8').textContent = flashActive ? `${p.d8[0]}–${p.d8[1]} mV` : '—';
-    document.getElementById('mv9').textContent = flashActive ? `${p.d9[0]}–${p.d9[1]} mV` : '—';
-    document.getElementById('mv10').textContent = flashActive ? `${p.d10[0]}–${p.d10[1]} mV` : '—';
+    // Always-present 8 individual terminals + live pad map highlights
+    const gndFloat = !!d.gnd_float;
+    const setFT = (tid, vid, svid, st, txt, defCol) => {
+      const el = document.getElementById(tid);
+      if(el) el.className = 'tile' + (st==='ok' ? ' ok' : (st==='warn' ? ' warn' : ''));
+      const ve = document.getElementById(vid);
+      if(ve) ve.textContent = txt;
+      const sv = document.getElementById(svid);
+      if(sv) sv.setAttribute('fill', st==='ok' ? '#178a5d' : (st==='warn' ? '#854d0e' : defCol));
+    };
+    setFT('pin7','mv7','fsv-7', okA5?'ok':'off', online ? (okA5 ? 'HIGH ✓' : `${p.d7[0]}/${p.d7[1]}`) : '—', '#3d220c');
+    setFT('pin8','mv8','fsv-8', okA4?'ok':(gndFloat?'warn':'off'), online ? (okA4 ? `${p.d8[0]}mV ✓` : (gndFloat ? `${p.d8[0]}mV GND?` : `${p.d8[0]}/${p.d8[1]}mV`)) : '—', '#3a2f0c');
+    setFT('pin9','mv9','fsv-9', okB4?'ok':'off', online ? (okB4 ? `${p.d9[0]}mV ✓` : `${p.d9[0]}/${p.d9[1]}mV`) : '—', '#0f3326');
+    setFT('pin10','mv10','fsv-10', okB5?'ok':'off', online ? (okB5 ? `${p.d10[0]}mV ✓` : `${p.d10[0]}/${p.d10[1]}mV`) : '—', '#142d4c');
+    setFT('pin5','mv5','fsv-5', okA2?'ok':(okA3?'warn':'off'), xiaoLive ? (okA2 ? 'PONG ✓' : (okA3 ? 'Check A2' : 'Open')) : '—', '#163252');
+    setFT('pin6','mv6','fsv-6', okA3?'ok':'off', xiaoLive ? (okA2 ? 'PONG ✓' : (okA3 ? 'HIGH ✓' : `${hp.d6_hi||0}/10`)) : '—', '#103628');
+    setFT('pingnd','mvgnd','fsv-gnd', (!gndFloat && okGnd)?'ok':(gndFloat?'warn':'off'), xiaoLive ? ((!gndFloat && okGnd) ? 'OK ✓' : (gndFloat ? 'Float!' : 'Open')) : '—', '#232c3d');
+    setFT('pinpwr','mvpwr','fsv-pwr', okPwr?'ok':(okGnd?'warn':'off'), xiaoLive ? (okPwr ? '3V ✓' : (okGnd ? 'No 3V' : 'Open')) : '—', '#3d1418');
 
     // Flash history chips
     const fh = document.getElementById('flash-hist');
@@ -1778,6 +2097,7 @@ async function poll(){
     if(d.log && d.log.length) document.getElementById('logbox').textContent = d.log.join('\n');
     if(document.getElementById('tab-fleet').classList.contains('active')) syncIframe();
   }catch(e){}
+  finally{ pollBusy = false; }
 }
 
 initBatch();

@@ -190,6 +190,59 @@ def _parse_items(raw: Any) -> list[str]:
     return out
 
 
+DEFAULT_CUSTOM_ROWS: list[dict[str, Any]] = [
+    {"kind": "split", "text": "{title}", "right": "{code}", "size": 16, "weight": "bold", "align": "left", "fg": "white", "bg": "red", "pad": 5, "rule": False},
+    {"kind": "text", "text": "{items}", "right": "", "size": 12, "weight": "regular", "align": "left", "fg": "black", "bg": "white", "pad": 5, "rule": True},
+    {"kind": "split", "text": "{cabinet}", "right": "{tag}", "size": 10, "weight": "mono", "align": "left", "fg": "red", "bg": "white", "pad": 3, "rule": False},
+]
+
+
+def sanitize_custom_rows(rows: Any) -> list[dict[str, Any]]:
+    if not isinstance(rows, list) or not rows:
+        return [dict(r) for r in DEFAULT_CUSTOM_ROWS]
+    out: list[dict[str, Any]] = []
+    for raw in rows[:12]:
+        if not isinstance(raw, dict):
+            continue
+        kind = str(raw.get("kind") or "text").lower()
+        if kind not in ("text", "split", "divider"):
+            kind = "text"
+        try:
+            sz = int(raw.get("size", 14))
+        except Exception:
+            sz = 14
+        sz = 0 if sz <= 0 else max(9, min(48, sz))
+        try:
+            pad = max(0, min(20, int(raw.get("pad", 4))))
+        except Exception:
+            pad = 4
+        weight = str(raw.get("weight") or "bold").lower()
+        if weight not in ("bold", "regular", "mono"):
+            weight = "bold"
+        align = str(raw.get("align") or "center").lower()
+        if align not in ("left", "center", "right"):
+            align = "center"
+        fg = str(raw.get("fg") or "black").lower()
+        if fg not in ("black", "white", "red"):
+            fg = "black"
+        bg = str(raw.get("bg") or "white").lower()
+        if bg not in ("black", "white", "red"):
+            bg = "white"
+        out.append({
+            "kind": kind,
+            "text": str(raw.get("text") or "")[:160],
+            "right": str(raw.get("right") or "")[:64],
+            "size": sz,
+            "weight": weight,
+            "align": align,
+            "fg": fg,
+            "bg": bg,
+            "pad": pad,
+            "rule": bool(raw.get("rule", False)),
+        })
+    return out or [dict(r) for r in DEFAULT_CUSTOM_ROWS]
+
+
 STYLE_PRESETS: dict[str, dict[str, Any]] = {
     "toolbox_pro": {
         "name": "Toolbox Pro",
@@ -281,13 +334,35 @@ STYLE_PRESETS: dict[str, dict[str, Any]] = {
         "flip_180": False,
         "icon": "hazard",
     },
+    "custom_rows": {
+        "name": "Custom Rows",
+        "layout": "custom",
+        "header_color": "red",
+        "accent_color": "red",
+        "border": "thin",
+        "font_scale": "normal",
+        "columns": "1",
+        "show_code": True,
+        "show_cabinet": True,
+        "show_tag_id": False,
+        "uppercase_title": False,
+        "flip_180": False,
+        "icon": "none",
+        "custom_bg": "white",
+        "custom_rows": DEFAULT_CUSTOM_ROWS,
+    },
 }
 
-DEFAULT_STYLE = dict(STYLE_PRESETS["toolbox_pro"])
+DEFAULT_STYLE = {
+    **STYLE_PRESETS["toolbox_pro"],
+    "custom_bg": "white",
+    "custom_rows": [dict(r) for r in DEFAULT_CUSTOM_ROWS],
+}
 
 
 def merge_style(style: dict[str, Any] | None) -> dict[str, Any]:
     out = dict(DEFAULT_STYLE)
+    out["custom_rows"] = [dict(r) for r in DEFAULT_CUSTOM_ROWS]
     if isinstance(style, dict):
         preset = style.get("preset")
         if preset in STYLE_PRESETS:
@@ -295,6 +370,9 @@ def merge_style(style: dict[str, Any] | None) -> dict[str, Any]:
         for k in DEFAULT_STYLE:
             if k in style and style[k] is not None:
                 out[k] = style[k]
+    out["custom_rows"] = sanitize_custom_rows(out.get("custom_rows"))
+    if str(out.get("custom_bg") or "white").lower() not in ("white", "black", "red"):
+        out["custom_bg"] = "white"
     return out
 
 
@@ -358,10 +436,163 @@ def _draw_items_grid(
             dr.text((x1 - ew - 3, y1 - 11), extra, fill=WHITE, font=ef)
 
 
+def _expand_row_text(tpl: str, code: str, title: str, items_raw: str, cabinet: str, tag_id: str) -> str:
+    s = tpl or ""
+    s = s.replace("{code}", code).replace("{title}", title)
+    s = s.replace("{items}", items_raw).replace("{cabinet}", cabinet)
+    s = s.replace("{tag}", f"#{tag_id}" if tag_id else "")
+    return s.strip()
+
+
+def _wrap_lines(dr: ImageDraw.ImageDraw, text: str, font, max_w: int, max_lines: int = 4) -> list[str]:
+    if not text:
+        return []
+    words = text.split()
+    lines: list[str] = []
+    cur = ""
+    for w in words:
+        cand = f"{cur} {w}".strip() if cur else w
+        if _text_w(dr, cand, font) <= max_w:
+            cur = cand
+        else:
+            if cur:
+                lines.append(cur)
+                if len(lines) >= max_lines:
+                    break
+            cur = _fit_text(dr, w, font, max_w)
+    if cur and len(lines) < max_lines:
+        lines.append(cur)
+    return lines or [_fit_text(dr, text, font, max_w)]
+
+
+def render_custom_rows(item: dict[str, Any], st: dict[str, Any]) -> tuple[Image.Image, int]:
+    """Render user-defined stacked rows (text / 2-col split / divider) and return (image, used_height_px)."""
+    border = str(st.get("border") or "thin")
+    bw = 2 if border == "thick" else (1 if border == "thin" else 0)
+    base_bg = _color(str(st.get("custom_bg") or "white"), WHITE)
+    im = Image.new("RGB", (W, H), base_bg)
+    dr = ImageDraw.Draw(im)
+    dr.fontmode = "1"
+
+    code = str(item.get("code") or "").strip().upper()[:8]
+    title = str(item.get("title") or "").strip()
+    if st.get("uppercase_title"):
+        title = title.upper()
+    items_raw = str(item.get("items") or "").strip()
+    cabinet = str(item.get("cabinet") or "").strip().upper()
+    tag_id = str(item.get("tag_id") or "").strip().upper()
+
+    rows = sanitize_custom_rows(st.get("custom_rows"))
+    y = bw
+    pad_x = bw + 6
+    inner_w = W - 2 * pad_x
+
+    for row in rows:
+        kind = row["kind"]
+        fg = _color(row["fg"], BLACK)
+        bg = _color(row["bg"], WHITE)
+        pad = int(row["pad"])
+
+        if kind == "divider":
+            h_tot = max(2, pad * 2 + 2)
+            if bg != base_bg:
+                dr.rectangle([bw, y, W - 1 - bw, min(H - 1 - bw, y + h_tot - 1)], fill=bg)
+            ly = y + h_tot // 2
+            if ly < H - bw:
+                dr.line([pad_x, ly, W - 1 - pad_x, ly], fill=fg, width=2)
+            y += h_tot
+            continue
+
+        is_bold = row["weight"] == "bold"
+        is_mono = row["weight"] == "mono"
+        sz_req = int(row["size"])
+        align = row["align"]
+        left_txt = _expand_row_text(row["text"], code, title, items_raw, cabinet, tag_id)
+        right_txt = _expand_row_text(row["right"], code, title, items_raw, cabinet, tag_id) if kind == "split" else ""
+
+        if kind == "split":
+            if sz_req <= 0:
+                # Auto-fit combined split text on one line
+                comb = f"{left_txt}  {right_txt}".strip()
+                f = _best_font(dr, comb or "A", inner_w, 26, 10, bold=is_bold)
+                if is_mono:
+                    f = _font(getattr(f, "size", 14), bold=True, mono=True)
+            else:
+                f = _font(sz_req, bold=is_bold, mono=is_mono)
+            lh = max(10, _text_h(dr, left_txt or right_txt or "Ag", f))
+            h_tot = lh + pad * 2
+            y1 = y + h_tot
+            if bg != base_bg and y < H - bw:
+                dr.rectangle([bw, y, W - 1 - bw, min(H - 1 - bw, y1 - 1)], fill=bg)
+            rw = _text_w(dr, right_txt, f) if right_txt else 0
+            avail_l = max(12, inner_w - (rw + 8 if rw else 0))
+            lt_fit = _fit_text(dr, left_txt, f, avail_l)
+            ty = y + pad - 1
+            if ty < H - bw:
+                if lt_fit:
+                    dr.text((pad_x, ty), lt_fit, fill=fg, font=f)
+                if right_txt:
+                    rt_fit = _fit_text(dr, right_txt, f, inner_w)
+                    dr.text((W - pad_x - _text_w(dr, rt_fit, f), ty), rt_fit, fill=fg, font=f)
+            if row["rule"] and y1 - 1 < H - bw:
+                rule_col = BLACK if bg != BLACK else WHITE
+                dr.line([bw, y1 - 1, W - 1 - bw, y1 - 1], fill=rule_col, width=1)
+            y = y1
+        else:
+            if sz_req <= 0:
+                f = _best_font(dr, left_txt or "A", inner_w, 34, 10, bold=is_bold)
+                if is_mono:
+                    f = _font(getattr(f, "size", 14), bold=True, mono=True)
+                lines = [_fit_text(dr, left_txt, f, inner_w)] if left_txt else [""]
+            else:
+                f = _font(sz_req, bold=is_bold, mono=is_mono)
+                lines = _wrap_lines(dr, left_txt, f, inner_w, max_lines=4) if left_txt else [""]
+            line_h = max(10, _text_h(dr, "Ag", f))
+            gap = 2 if len(lines) > 1 else 0
+            h_tot = len(lines) * line_h + max(0, len(lines) - 1) * gap + pad * 2
+            y1 = y + h_tot
+            if bg != base_bg and y < H - bw:
+                dr.rectangle([bw, y, W - 1 - bw, min(H - 1 - bw, y1 - 1)], fill=bg)
+            cy = y + pad - 1
+            for ln in lines:
+                if cy < H - bw and ln:
+                    tw = _text_w(dr, ln, f)
+                    if align == "center":
+                        tx = (W - tw) // 2
+                    elif align == "right":
+                        tx = W - pad_x - tw
+                    else:
+                        tx = pad_x
+                    dr.text((tx, cy), ln, fill=fg, font=f)
+                cy += line_h + gap
+            if row["rule"] and y1 - 1 < H - bw:
+                rule_col = BLACK if bg != BLACK else WHITE
+                dr.line([bw, y1 - 1, W - 1 - bw, y1 - 1], fill=rule_col, width=1)
+            y = y1
+
+    if bw:
+        border_col = BLACK if base_bg != BLACK else WHITE
+        dr.rectangle([0, 0, W - 1, H - 1], outline=border_col, width=bw)
+
+    if st.get("flip_180"):
+        im = im.rotate(180)
+    return im, y + bw
+
+
+def render_label_with_meta(item: dict[str, Any], style: dict[str, Any] | None = None) -> tuple[Image.Image, int]:
+    st = merge_style(style)
+    if str(st.get("layout") or "") == "custom":
+        return render_custom_rows(item, st)
+    return render_label(item, st), H
+
+
 def render_label(item: dict[str, Any], style: dict[str, Any] | None = None) -> Image.Image:
     """Render one 212x104 landscape BWR label image."""
     st = merge_style(style)
     layout = str(st.get("layout") or "banner")
+    if layout == "custom":
+        im, _ = render_custom_rows(item, st)
+        return im
     hdr_col = _color(str(st.get("header_color") or "red"), RED)
     acc_col = _color(str(st.get("accent_color") or "red"), RED)
     border = str(st.get("border") or "thick")
@@ -563,6 +794,14 @@ def render_png_bytes(item: dict[str, Any], style: dict[str, Any] | None = None) 
 def render_data_uri(item: dict[str, Any], style: dict[str, Any] | None = None) -> str:
     b64 = base64.b64encode(render_png_bytes(item, style)).decode("ascii")
     return f"data:image/png;base64,{b64}"
+
+
+def render_data_uri_with_meta(item: dict[str, Any], style: dict[str, Any] | None = None) -> tuple[str, int]:
+    im, used_h = render_label_with_meta(item, style)
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/png;base64,{b64}", used_h
 
 
 if __name__ == "__main__":

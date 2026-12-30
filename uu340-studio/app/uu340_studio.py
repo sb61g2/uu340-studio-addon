@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -64,11 +65,16 @@ IMAGES = {
     "galileo-combo": _fw_file("galileo-combo-full.hex"),
     "unlocked": _fw_file("unlocked-badge.hex"),
 }
-VALID_MODES = ("idle", "bulk-callisto", "bulk-unlock", "erase-and-flash-galileo", "erase-and-flash-galileo-combo")
+VALID_MODES = (
+    "idle",
+    "flash-label", "bulk-callisto",
+    "flash-unlock", "bulk-unlock",
+    "erase-and-flash-galileo", "erase-and-flash-galileo-combo",
+)
 PAT_A = re.compile(r"D7=(\d+)/(\d+) D8=(-?\d+)/(-?\d+) D9=(-?\d+)/(-?\d+) D10=(-?\d+)/(-?\d+)(?: UP=(\d)(\d)(\d))?")
 PAT_W = re.compile(r"sta=(\S+) ap=(\S+) ssid=(\S*) mdns=(\S+) hub=(\d) tcp=(\d)")
 PAT_G = re.compile(r"pwr=(\d) gnd=(\d) rx=(\d) tx=(\d) pong=(\d) d5=(-?\d+) d6=(\d+)/(\d+) rtt=(\d+) age=(\d+) tags=(\d+)")
-LATEST_XIAO_VER = "020102005f00e2"
+LATEST_XIAO_VER = "020104006800e2"
 
 SAMPLE_TOOLBOX_ITEMS = [
     {"id": "d1", "code": "D1", "title": "Metric Sockets", "items": "8-19mm 3/8\", Deep & Shallow, Ratchets, Extensions, Swivels", "cabinet": "RED CHEST", "icon": "wrench", "tag_id": "3772"},
@@ -87,15 +93,19 @@ state: dict[str, Any] = {
     "adapter": "connecting",
     "flasher_port": DEFAULT_FLASHER_PORT,
     "version": "",
-    "stage": "idle",        # idle | armed | running | done | error
-    "mode": "idle",         # idle | bulk-callisto | bulk-unlock | erase-and-flash-galileo
-    "armed": False,
+    "stage": "armed",       # idle | armed | running | done | error
+    "mode": "flash-label",  # idle | flash-label | bulk-callisto | erase-and-flash-galileo
+    "armed": True,
     "pins": {
         "d7": [0, 10, False],
         "d8": [0, 0, False],
         "d9": [0, 0, False],
         "d10": [0, 0, False],
     },
+    "gnd_float": False,
+    "hub_guard": False,
+    "force_overwrite": False,
+    "cooldown_until": 0.0,
     "up": "---",
     "ok_count": 0,
     "bulk_count": 0,
@@ -107,8 +117,8 @@ state: dict[str, Any] = {
     "wait_lift": False,
     "retry_after": 0.0,
     "stamp": 0.0,
-    "headline": "Safe Standby",
-    "subline": "Pick a mode to arm flashing",
+    "headline": "Ready to Flash Label",
+    "subline": "Seat jig on any tag — auto-unlocks & flashes Callisto (15s auto-rearm)",
     "last_result": "",
     "log": [],
     "sound_enabled": True,
@@ -145,7 +155,7 @@ state: dict[str, Any] = {
         "subline": "Seat your Hub tag on the jig (B6 GND · A2 D5 · A3 D6)",
     },
     "diag": None,
-    "live_8pin": False,
+    "live_8pin": True,
     "xiao_fw_outdated": False,
     "xiao_fw_busy": False,
     "xiao_fw_status": "",
@@ -165,6 +175,10 @@ want_xiao_update = threading.Event()
 want_diag = threading.Event()
 diag_done = threading.Event()
 last_hub_ok_count = 0
+pong_lock_streak = 0
+hub_grace_until = 0.0
+hub_hb_fail_streak = 0
+post_flash_epd_quiet_until = 0.0
 
 
 def chime(name: str) -> None:
@@ -465,25 +479,42 @@ def update_xiao_firmware_worker() -> None:
 
 def apply_hub_pins(pwr: bool, gnd: bool, rx: bool, tx: bool, pong: bool,
                    d5_mv: int, d6_hi: int, d6_tot: int, rtt_ms: int, tags: int, source: str) -> None:
-    global last_hub_ok_count
-    real_tx = bool(pong or tx)
-    real_rx = bool(pong or (real_tx and rx))
+    global last_hub_ok_count, pong_lock_streak
+    # Only trust noise-free digital signals: D6 (A3) INPUT_PULLDOWN HIGH and bidirectional UART PONG.
+    # (ESP32-S3 ADC on D5 floats during conversion and picks up 500-950 mV 60 Hz hum on 2-prong USB chargers.)
+    real_tx = bool(pong or (tx and (source != "wifi" or d6_hi >= 8)))
+    real_rx = bool(pong)
     real_pwr = bool(pong or real_tx)
     real_gnd = bool(pong or real_tx)
     n_ok = int(real_pwr) + int(real_gnd) + int(real_rx) + int(real_tx)
     if pong:
         hl = f"Galileo Hub Locked · PONG {rtt_ms} ms" if rtt_ms else "Galileo Hub Locked · Ready"
-        sub = f"{tags} label(s) heard · Ready to start Hub & push images"
-    elif real_tx:
-        hl = "Hub Signal Detected (A3 HIGH)"
-        sub = "Power, GND & A3 are good — check Blue D5 → A2 for PONG lock"
+        sub = f"{tags} label(s) heard · Ready to push images"
+        pong_lock_streak = min(pong_lock_streak + 1, 10)
     else:
-        hl = "Waiting for Galileo Hub"
-        sub = "Seat your Hub tag on the jig (B6 GND · A2 D5 · A3 D6) — status updates live"
+        pong_lock_streak = 0
+        if real_tx:
+            hl = "Hub Signal Detected (A3 HIGH)"
+            sub = "Power, GND & A3 are good — check Blue D5 → A2 for PONG lock"
+        else:
+            hl = "Waiting for Galileo Hub"
+            sub = "Seat your Hub tag on the jig (B6 GND · A2 D5 · A3 D6) — status updates live"
     if pong and last_hub_ok_count < 4:
         chime("Glass")
     elif real_tx and not pong and last_hub_ok_count < 3:
         chime("Pop")
+    # Hands-free auto-connect only after 2 consecutive solid PONG checks (~1.5 s)
+    if pong and source in ("wifi", "usb") and pong_lock_streak >= 2:
+        with state_lock:
+            already_up = state["hub_running"]
+            in_flash = (state["mode"] != "idle")
+            auto_wifi = state.get("hub_wifi_host") or "uu340.local"
+        if not already_up and not in_flash:
+            threading.Thread(
+                target=start_hub_server,
+                args=("auto", "", auto_wifi),
+                daemon=True,
+            ).start()
     last_hub_ok_count = 4 if pong else (3 if real_tx else 0)
     with state_lock:
         state["hub_pins"] = {
@@ -495,10 +526,13 @@ def apply_hub_pins(pwr: bool, gnd: bool, rx: bool, tx: bool, pong: bool,
 
 
 def poll_remote_hub_pins() -> None:
+    global hub_hb_fail_streak
     with state_lock:
         hub_run = state["hub_running"]
         hub_mode = state["hub_mode"]
         wifi_host = state["hub_wifi_host"] or "uu340.local"
+    server_tags = 0
+    hb_state = None
     if hub_run:
         try:
             sk = _sk_request("/api/state", timeout=0.6)
@@ -509,30 +543,81 @@ def poll_remote_hub_pins() -> None:
                 hub_p = next((x for x in panes if isinstance(x, dict) and x.get("key") == "hub"), panes[0] if panes else {})
             is_open = bool(hub_p.get("open"))
             hb = hub_p.get("heartbeat") or {}
-            hb_ok = (hb.get("state") == "ok")
+            hb_state = hb.get("state")
+            hb_ok = (hb_state == "ok")
             rtt = int(hb.get("ms") or 0)
-            tags = len(sk.get("tags") or sk.get("fleet") or [])
+            server_tags = len(sk.get("tags") or sk.get("fleet") or [])
             ok = is_open and hb_ok
-            apply_hub_pins(ok, ok, ok, ok, ok, 3300 if ok else 0, 10 if ok else 0, 10, rtt, tags, "server")
-            return
+            if ok:
+                hub_hb_fail_streak = 0
+                apply_hub_pins(True, True, True, True, True, 3300, 10, 10, rtt, server_tags, "server")
+                if hub_mode == "wifi":
+                    with state_lock:
+                        state["wifi"]["online"] = True
+                return
+            if hub_mode == "wifi" and hb_state == "fail":
+                # Do NOT drop the Hub during its 18-second 2.2" BWR screen refresh!
+                if time.time() < hub_grace_until:
+                    apply_hub_pins(True, True, True, True, True, 3300, 10, 10, rtt, server_tags, "server")
+                    return
+                hub_hb_fail_streak += 1
+                if hub_hb_fail_streak < 4:
+                    return
+                hub_hb_fail_streak = 0
+                # Contact genuinely lost: release TCP :3400 so live pin probing resumes immediately
+                add_log("Hub contact lost — returning to live pin monitor")
+                stop_hub_server()
+                hub_run = False
+            elif hub_mode != "wifi":
+                apply_hub_pins(False, False, False, False, False, 0, 0, 10, rtt, server_tags, "server")
+                return
         except Exception:
             pass
     if hub_mode == "wifi" or state.get("adapter") == "offline":
-        for host in (wifi_host, "uu340.local"):
-            if not host:
-                continue
+        with state_lock:
+            cached_ip = state["wifi"].get("sta", "")
+        seen = []
+        # Prefer direct IPv4 first to avoid macOS mDNS (.local) 5-second stalls!
+        for host in (
+            cached_ip if (cached_ip and cached_ip != "-") else "",
+            wifi_host,
+            "uu340.local",
+        ):
+            if host and host not in seen:
+                seen.append(host)
+        for host in seen:
             try:
-                with urllib.request.urlopen(f"http://{host}/api/status", timeout=0.5) as r:
+                with urllib.request.urlopen(f"http://{host}/api/status", timeout=0.8) as r:
                     st = json.loads(r.read().decode())
                 hp = st.get("hubPins") or {}
-                apply_hub_pins(
-                    bool(hp.get("pwr")), bool(hp.get("gnd")), bool(hp.get("rx")), bool(hp.get("tx")),
-                    bool(hp.get("pong")), int(hp.get("d5Mv", 0)), int(hp.get("d6Hi", 0)), 10,
-                    int(hp.get("rttMs", 0)), len(st.get("tags") or []), "wifi",
-                )
+                with state_lock:
+                    state["wifi"]["online"] = True
+                    if st.get("staIp"):
+                        state["wifi"]["sta"] = st["staIp"]
+                    if st.get("wifiSsid"):
+                        state["wifi"]["ssid"] = st["wifiSsid"]
+                    if st.get("apIp"):
+                        state["wifi"]["ap"] = st["apIp"]
+                    state["wifi"]["hub"] = bool(st.get("hubOnline"))
+                    state["wifi"]["mode"] = st.get("mode", "")
+                if hub_run and st.get("mode") == "tcp-bridge":
+                    # Server just opened TCP :3400 and is checking first heartbeat
+                    if hb_state in (None, "checking"):
+                        return
+                    apply_hub_pins(False, False, False, False, False, 0, 0, 10, 0, server_tags, "server")
+                else:
+                    apply_hub_pins(
+                        bool(hp.get("pwr")), bool(hp.get("gnd")), bool(hp.get("rx")), bool(hp.get("tx")),
+                        bool(hp.get("pong")), int(hp.get("d5Mv", 0)), int(hp.get("d6Hi", 0)), 10,
+                        int(hp.get("rttMs", 0)), max(server_tags, len(st.get("tags") or [])), "wifi",
+                    )
                 return
             except Exception:
                 pass
+        with state_lock:
+            state["wifi"]["online"] = False
+        if hub_run:
+            apply_hub_pins(False, False, False, False, False, 0, 0, 10, 0, server_tags, "server")
 
 
 def query_xiao_hub(tr: SerialTransport) -> None:
@@ -582,17 +667,32 @@ def probe_hub_http() -> bool:
 
 
 def reengage_hub_bridge() -> tuple[bool, str]:
-    """Re-send U 115200 + F10 + P through ShelfKit-Server (recovers from macOS USB reset)."""
+    """Ensure ShelfKit-Server hub pane is open on target port + US 915 MHz + bridge active."""
     if not probe_hub_http():
         return False, "ShelfKit-Server is not running"
     try:
+        target = state.get("hub_port") or ""
+        if target:
+            try:
+                _sk_request("/api/pane/hub/port", {"port": target, "baud": 115200}, timeout=2.0)
+            except Exception:
+                pass
+            try:
+                _sk_request("/api/pane/hub/open", {"port": target, "baud": 115200}, timeout=2.5)
+            except Exception:
+                pass
         _sk_request("/api/prefs", {"hub_band": "us"}, timeout=2.0)
-        _sk_request("/api/pane/hub/send", {"text": "U 115200", "eol": "lf"}, timeout=2.0)
-        time.sleep(0.25)
+        try:
+            _sk_request("/api/pane/hub/radio", {"band": "us", "profile": 0}, timeout=2.0)
+        except Exception:
+            pass
+        if state.get("hub_shared"):
+            _sk_request("/api/pane/hub/send", {"text": "U 115200", "eol": "lf"}, timeout=2.0)
+            time.sleep(0.25)
         _sk_request("/api/pane/hub/send", {"text": "F10", "eol": "lf"}, timeout=2.0)
         _sk_request("/api/pane/hub/send", {"text": "P", "eol": "lf"}, timeout=2.0)
-        add_log("Re-engaged XIAO UART bridge (U 115200) + US 915 MHz (F10)")
-        return True, "Bridge re-engaged (U 115200 + US 915 MHz)"
+        add_log(f"Re-engaged Hub ({target or 'hub'}) + US 915 MHz (F10)")
+        return True, f"Bridge re-engaged ({target or 'hub'} · US 915 MHz)"
     except Exception as exc:
         return False, f"Bridge re-engage error: {exc}"
 
@@ -600,8 +700,37 @@ def reengage_hub_bridge() -> tuple[bool, str]:
 def configure_hub_us_band() -> None:
     for _ in range(25):
         if probe_hub_http():
+            target = state.get("hub_port") or ""
+            if target:
+                # Only re-bind if ShelfKit-Server isn't already open on the exact target port
+                already_bound = False
+                try:
+                    sk = _sk_request("/api/state", timeout=1.5)
+                    panes = sk.get("panes") or []
+                    hub_p = panes.get("hub") if isinstance(panes, dict) else next(
+                        (x for x in panes if isinstance(x, dict) and x.get("key") == "hub"), {}
+                    )
+                    already_bound = bool(hub_p.get("open")) and (hub_p.get("port") == target)
+                except Exception:
+                    pass
+                if not already_bound:
+                    try:
+                        _sk_request("/api/pane/hub/close", {}, timeout=2.0)
+                    except Exception:
+                        pass
+                    try:
+                        _sk_request("/api/pane/hub/port", {"port": target, "baud": 115200}, timeout=4.0)
+                    except Exception:
+                        pass
+                    try:
+                        _sk_request("/api/pane/hub/open", {"port": target, "baud": 115200}, timeout=8.0)
+                        add_log(f"Bound ShelfKit-Server hub pane -> {target}")
+                    except Exception as exc:
+                        if "409" not in str(exc):
+                            add_log(f"Hub port bind note ({target}): {exc}")
             try:
                 _sk_request("/api/prefs", {"hub_band": "us"}, timeout=2.0)
+                _sk_request("/api/pane/hub/radio", {"band": "us", "profile": 0}, timeout=2.0)
                 add_log("Configured ShelfKit-Server radio band -> US 915 MHz")
             except Exception as exc:
                 add_log(f"US band auto-config note: {exc}")
@@ -614,6 +743,9 @@ def configure_hub_us_band() -> None:
                     "stats": True,
                     "show_alias": True,
                 }, timeout=2.0)
+                global hub_grace_until, hub_hb_fail_streak
+                hub_grace_until = time.time() + 35.0
+                hub_hb_fail_streak = 0
                 add_log(f"Enabled 2.2\" Hub screen -> '{hub_title}'")
             except Exception as exc:
                 add_log(f"Hub display auto-config note: {exc}")
@@ -639,8 +771,20 @@ def start_hub_server(conn_mode: str, port: str, wifi_host: str) -> tuple[bool, s
 
         shared = False
         target_port = ""
+        # Prefer Wi-Fi over macOS USB-CDC whenever XIAO is online on Wi-Fi
+        # (avoids macOS DTR/RTS reset & USB-CDC U+ kernel locks)
+        if conn_mode in ("auto", "", None):
+            with state_lock:
+                usb_ready = (state.get("adapter") == "online")
+                wifi_ready = bool(state["wifi"].get("online"))
+            conn_mode = "wifi" if wifi_ready else ("wired" if usb_ready else "wifi")
         if conn_mode == "wifi":
-            host = (wifi_host or "uu340.local").strip()
+            host = (wifi_host or state.get("hub_wifi_host") or "uu340.local").strip()
+            with state_lock:
+                cached_ip = state["wifi"].get("sta", "")
+            # Bypass macOS .local mDNS lag when we already have the XIAO's live IPv4
+            if host in ("uu340.local", "uu340.local:3400") and cached_ip and cached_ip != "-":
+                host = cached_ip
             if ":" not in host:
                 host = f"{host}:3400"
             target_port = f"socket://{host}"
@@ -649,15 +793,27 @@ def start_hub_server(conn_mode: str, port: str, wifi_host: str) -> tuple[bool, s
         elif conn_mode == "wired" or port == "__SHARED__" or port == state.get("flasher_port"):
             shared = True
             target_port = state.get("flasher_port") or detect_flasher_port()
-            with state_lock:
-                state["mode"] = "idle"
-                state["armed"] = False
-                state["stage"] = "idle"
-                state["headline"] = "Wired Hub Bridge Active"
-                state["subline"] = "XIAO is bridging Galileo over USB · Stop Hub before flashing tags"
-            want_bridge_handoff.set()
-            flasher_released.wait(timeout=3.0)
-            time.sleep(0.15)
+            if not target_port or not Path(target_port).exists():
+                with state_lock:
+                    cached_ip = state["wifi"].get("sta", "")
+                if cached_ip and cached_ip != "-":
+                    conn_mode = "wifi"
+                    shared = False
+                    target_port = f"socket://{cached_ip}:3400"
+                    with state_lock:
+                        state["hub_wifi_host"] = cached_ip
+                else:
+                    return False, "No XIAO found on USB or Wi-Fi"
+            if shared:
+                with state_lock:
+                    state["mode"] = "idle"
+                    state["armed"] = False
+                    state["stage"] = "idle"
+                    state["headline"] = "Wired Hub Bridge Active"
+                    state["subline"] = "XIAO is bridging Galileo over USB · Stop Hub before flashing tags"
+                want_bridge_handoff.set()
+                flasher_released.wait(timeout=3.0)
+                time.sleep(0.15)
         else:
             target_port = port
 
@@ -687,6 +843,12 @@ def stop_hub_server() -> tuple[bool, str]:
     global hub_proc
     with hub_lock:
         if hub_proc is not None and hub_proc.poll() is None:
+            # Close serial/socket panes cleanly first so macOS USB-CDC never wedges in U+!
+            try:
+                _sk_request("/api/pane/hub/close", {}, timeout=1.5)
+                time.sleep(0.15)
+            except Exception:
+                pass
             hub_proc.terminate()
             try:
                 hub_proc.wait(timeout=3.0)
@@ -887,11 +1049,13 @@ def flash_target(tr: SerialTransport, client: AxdbgClient, target: str, fresh_er
 
 
 def run_job(tr: SerialTransport, mode: str) -> None:
+    global post_flash_epd_quiet_until
     client = AxdbgClient(tr, timeout=10.0)
-    is_bulk_label = mode == "bulk-callisto"
-    is_bulk_unlock = mode == "bulk-unlock"
+    is_label = mode in ("flash-label", "bulk-callisto")
+    is_unlock = mode in ("flash-unlock", "bulk-unlock")
+    is_repeat = mode in ("bulk-callisto", "bulk-unlock")
     is_combo_hub = mode == "erase-and-flash-galileo-combo"
-    target = "callisto" if is_bulk_label else ("unlocked" if is_bulk_unlock else ("galileo-combo" if is_combo_hub else "galileo"))
+    target = "callisto" if is_label else ("unlocked" if is_unlock else ("galileo-combo" if is_combo_hub else "galileo"))
     fresh_erased = False
     t0 = time.time()
     try:
@@ -904,12 +1068,12 @@ def run_job(tr: SerialTransport, mode: str) -> None:
         add_log(f"Contact locked -> starting {mode}")
         audio.progress_tone(0)
 
-        if is_bulk_unlock:
+        if is_unlock:
             with state_lock:
                 state["page_cur"] = 1
                 state["page_total"] = 8
-                state["headline"] = "Unlocking & Wiping Tag (0x54)…"
-                state["subline"] = "Erasing flash protection (~2 s) · Hold steady"
+                state["headline"] = "Unlocking Tag…"
+                state["subline"] = "Hold steady"
             bulk_erase_0x54(tr)
             audio.progress_tone(6)
             tr.disconnect()
@@ -919,7 +1083,7 @@ def run_job(tr: SerialTransport, mode: str) -> None:
             if unlocked2 and IMAGES["unlocked"].is_file():
                 client.halt()
                 _, _ = flash_target(tr, client, "unlocked", fresh_erased=True)
-                badge_note = "UNLOCKED screen badge flashed (0xFF key)"
+                badge_note = "UNLOCKED screen flashed"
             elif not unlocked2:
                 badge_note = "erased (pop battery once if needed)"
             audio.progress_tone(audio.N_STEPS - 1)
@@ -934,9 +1098,16 @@ def run_job(tr: SerialTransport, mode: str) -> None:
                 del state["flash_history"][30:]
                 state["last_result"] = res
                 state["stage"] = "done"
-                state["wait_lift"] = True
-                state["headline"] = f"Tag #{cnt} Unlocked & Badged!"
-                state["subline"] = f"Screen shows UNLOCKED · Lift jig & seat Tag #{cnt+1}"
+                if is_repeat:
+                    state["wait_lift"] = True
+                    state["headline"] = f"Tag #{cnt} Unlocked!"
+                    state["subline"] = f"Lift jig & seat Tag #{cnt+1}"
+                else:
+                    state["mode"] = "idle"
+                    state["wait_lift"] = False
+                    state["headline"] = f"Tag Unlocked! ({dt:.1f}s)"
+                    state["subline"] = "Lift jig — drawing UNLOCKED screen (~18 s)"
+            post_flash_epd_quiet_until = time.time() + 26.0
             chime("Hero")
             return
 
@@ -961,22 +1132,32 @@ def run_job(tr: SerialTransport, mode: str) -> None:
             state["last_result"] = res
             state["last_flash_s"] = round(dt, 1)
             state["page_cur"] = state["page_total"]
-            if is_bulk_label:
+            if is_label:
                 state["bulk_count"] += 1
                 cnt = state["bulk_count"]
                 state["flash_history"].insert(0, {"ts": time.strftime("%H:%M:%S"), "kind": f"Label #{cnt}", "dur": round(dt, 1), "note": "Callisto US 915"})
                 del state["flash_history"][30:]
                 state["stage"] = "done"
-                state["wait_lift"] = True
-                state["headline"] = f"Label #{cnt} Done! ({dt:.1f}s)"
-                state["subline"] = f"Lift jig now · Seat Label #{cnt+1} next"
+                if is_repeat:
+                    state["wait_lift"] = True
+                    state["cooldown_until"] = 0.0
+                    state["headline"] = f"Label #{cnt} Done! ({dt:.1f}s)"
+                    state["subline"] = f"Lift jig & seat Label #{cnt+1}"
+                else:
+                    state["wait_lift"] = True
+                    state["cooldown_until"] = time.time() + 15.0
+                    state["headline"] = f"Label Flashed! ({dt:.1f}s)"
+                    state["subline"] = "Lift jig — auto-rearms in 15 s"
             else:
                 state["flash_history"].insert(0, {"ts": time.strftime("%H:%M:%S"), "kind": "Hub", "dur": round(dt, 1), "note": "Galileo 915"})
                 del state["flash_history"][30:]
                 state["stage"] = "done"
                 state["mode"] = "idle"
-                state["headline"] = f"Wireless Hub Ready! ({dt:.1f}s)"
-                state["subline"] = "Auto-returned to Safe Standby · Switch to Hub tab next"
+                state["armed"] = False
+                state["cooldown_until"] = 0.0
+                state["headline"] = f"Hub Flashed! ({dt:.1f}s)"
+                state["subline"] = "Drawing 2.2\" Hub screen (~18 s) — auto-paused so Hub can run"
+        post_flash_epd_quiet_until = time.time() + 26.0
         chime("Hero")
     except (LockedError, DebugError, Exception) as exc:
         add_log(f"Paused ({exc})")
@@ -1003,10 +1184,30 @@ def detect_flasher_port() -> str:
         return DEFAULT_FLASHER_PORT
     busy_hub = state.get("hub_port") if state.get("hub_running") else ""
     for info in list_ports.comports():
-        if "usbmodem" in info.device or "ttyACM" in info.device or "ttyUSB" in info.device or "COM" in info.device:
-            if info.device != busy_hub:
-                return info.device
-    return DEFAULT_FLASHER_PORT
+        desc = (info.description or "").lower()
+        mfr = (info.manufacturer or "").lower()
+        is_esp = (info.vid == 0x303A) or ("espressif" in mfr) or ("xiao" in desc) or ("jtag/serial" in desc)
+        if is_esp and info.device != busy_hub:
+            return info.device
+    # No USB XIAO attached — fall back to wireless AXSDB Flasher over Wi-Fi (TCP :3401)
+    with state_lock:
+        cached_ip = state["wifi"].get("sta", "")
+        wifi_host = state.get("hub_wifi_host") or ""
+    seen = []
+    for host in (
+        cached_ip if (cached_ip and cached_ip != "-") else "",
+        wifi_host if (wifi_host and wifi_host != "-") else "",
+        "uu340.local",
+    ):
+        if host and host not in seen:
+            seen.append(host)
+    for host in seen:
+        try:
+            with socket.create_connection((host, 3401), timeout=0.35):
+                return f"socket://{host}:3401"
+        except Exception:
+            pass
+    return ""
 
 
 def query_xiao_wifi(tr: SerialTransport) -> None:
@@ -1019,7 +1220,10 @@ def query_xiao_wifi(tr: SerialTransport) -> None:
                 state["wifi"] = {
                     "sta": sta, "ap": ap, "ssid": ssid, "mdns": mdns,
                     "hub": hub == "1", "tcp": tcp == "1",
+                    "online": bool(sta and sta != "-"),
                 }
+                if sta and sta != "-":
+                    state["hub_wifi_host"] = sta
     except Exception:
         pass
 
@@ -1044,7 +1248,7 @@ def worker_loop() -> None:
         if not port:
             flasher_released.set()
             with state_lock:
-                state["adapter"] = "bridge" if state.get("hub_running") else "offline"
+                state["adapter"] = "bridge" if state.get("hub_shared") else "offline"
                 state["flasher_port"] = ""
             if time.time() - last_hub_poll >= 1.0:
                 poll_remote_hub_pins()
@@ -1053,15 +1257,17 @@ def worker_loop() -> None:
             continue
         try:
             flasher_released.clear()
+            is_wifi_flasher = port.startswith("socket://")
             with SerialTransport(port, timeout=10.0) as tr:
-                time.sleep(0.15)
-                try:
-                    tr._serial.write(b"\x1b\x1b\x1b\n")
-                    tr._serial.flush()
-                    time.sleep(0.12)
-                    tr._serial.reset_input_buffer()
-                except Exception:
-                    pass
+                if not is_wifi_flasher:
+                    time.sleep(0.15)
+                    try:
+                        tr._serial.write(b"\x1b\x1b\x1b\n")
+                        tr._serial.flush()
+                        time.sleep(0.12)
+                        tr._serial.reset_input_buffer()
+                    except Exception:
+                        pass
                 ver = tr.version()
                 tr.probe_fast()
                 tr.disconnect()
@@ -1074,11 +1280,12 @@ def worker_loop() -> None:
                 add_log(f"XIAO connected on {port} (fw {ver.hex()})")
                 while True:
                     if want_bridge_handoff.is_set():
-                        try:
-                            tr._command("U 115200")
-                            add_log(f"Switched {port} into built-in Galileo UART bridge (D5 TX / D6 RX)")
-                        except Exception as exc:
-                            add_log(f"Bridge handoff note: {exc}")
+                        if not is_wifi_flasher:
+                            try:
+                                tr._command("U 115200")
+                                add_log(f"Switched {port} into built-in Galileo UART bridge (D5 TX / D6 RX)")
+                            except Exception as exc:
+                                add_log(f"Bridge handoff note: {exc}")
                         break
 
                     wifi_req = None
@@ -1101,13 +1308,18 @@ def worker_loop() -> None:
                         query_xiao_wifi(tr)
                         last_wifi_poll = time.time()
 
-                    if time.time() - last_hub_poll >= 0.35:
+                    if time.time() - last_hub_poll >= 0.7:
                         with state_lock:
-                            cur_m = state["mode"]
                             is_flashing = state["stage"] == "running"
                             is_outdated = state["xiao_fw_outdated"]
-                        # Never poll Hub ('G') while any Flash mode is armed/running: avoids ADC1 stalls & D5 UART bursts!
-                        if cur_m == "idle" and not is_flashing and not is_outdated:
+                            hub_run_now = bool(state.get("hub_running"))
+                        # Keep D5 (PB5 = EPD_RST) completely Hi-Z silent for 26 s after flashing
+                        # so the newly flashed tag finishes its 18 s BWR splash undisturbed!
+                        if time.time() < post_flash_epd_quiet_until:
+                            pass
+                        elif hub_run_now:
+                            poll_remote_hub_pins()
+                        elif not is_flashing and not is_outdated:
                             query_xiao_hub(tr)
                         last_hub_poll = time.time()
 
@@ -1141,13 +1353,7 @@ def worker_loop() -> None:
                         finally:
                             diag_done.set()
 
-                    with state_lock:
-                        cur_mode = state["mode"]
-                        live_8pin = bool(state.get("live_8pin", False))
-                    if cur_mode == "idle" and not live_8pin:
-                        time.sleep(0.14)
-                        continue
-
+                    # Always probe flash pins so all 8 terminals + Label Ready / Hub Ready stay live continuously
                     resp = tr._command("A")
                     m = PAT_A.fullmatch(resp)
                     if m:
@@ -1158,12 +1364,17 @@ def worker_loop() -> None:
                             armed = state["armed"]
                             wait_lift = state["wait_lift"]
                             retry_after = state["retry_after"]
-                            cnt = state["bulk_count"] if mode == "bulk-callisto" else state["unlock_count"]
+                            cooldown_until = state.get("cooldown_until", 0.0)
+                            hub_pong = bool((state.get("hub_pins") or {}).get("pong"))
+                            force_ovw = bool(state.get("force_overwrite"))
+                            cnt = state["bulk_count"]
                         ok7 = d7t > 0 and d7h == d7t
-                        ok8 = 0 <= d8m <= 20 and d8x <= 40 and up8 == 1
-                        ok9 = (0 <= d9m <= 20 and d9x <= 40) or (d9m >= 1500 and (d9x - d9m) <= 120 and up9 == 1)
-                        ok10 = (0 <= d10m <= 20 and d10x <= 40) or (d10m >= 1500 and (d10x - d10m) <= 120 and up10 == 1)
+                        gnd_float = (1800 <= d8m < 3080 and (d8x - d8m) <= 160)
+                        ok8 = 0 <= d8m <= 180 and (d8x - d8m) <= 75 and up8 == 1
+                        ok9 = (0 <= d9m <= 180 and (d9x - d9m) <= 75) or (1500 <= d9m < 3120 and (d9x - d9m) <= 240 and up9 == 1)
+                        ok10 = (0 <= d10m <= 180 and (d10x - d10m) <= 75) or (1500 <= d10m < 3120 and (d10x - d10m) <= 240 and up10 == 1)
                         n_ok = int(ok7) + int(ok8) + int(ok9) + int(ok10)
+                        now_t = time.time()
                         with state_lock:
                             state["pins"] = {
                                 "d7": [d7h, d7t, ok7],
@@ -1171,39 +1382,64 @@ def worker_loop() -> None:
                                 "d9": [d9m, d9x, ok9],
                                 "d10": [d10m, d10x, ok10],
                             }
+                            state["gnd_float"] = gnd_float
                             state["up"] = f"{up8}{up9}{up10}"
                             state["ok_count"] = n_ok
-                            state["stamp"] = time.time()
-                        if wait_lift:
-                            if not ok7:
-                                lift_streak += 1
-                                if lift_streak >= 4:
+                            state["stamp"] = now_t
+                            if not hub_pong and state.get("hub_guard"):
+                                state["hub_guard"] = False
+                        in_cd = cooldown_until > now_t
+                        if mode != "idle" and (wait_lift or in_cd):
+                            if wait_lift:
+                                if n_ok <= 1:
+                                    lift_streak += 1
+                                    if lift_streak >= 3:
+                                        lift_streak = 0
+                                        with state_lock:
+                                            state["wait_lift"] = False
+                                else:
                                     lift_streak = 0
-                                    noun = "Label" if mode == "bulk-callisto" else "Tag to Unlock"
-                                    with state_lock:
-                                        state["wait_lift"] = False
-                                        state["armed"] = True
-                                        state["stage"] = "armed"
-                                        state["page_cur"] = 0
-                                        state["headline"] = f"Ready for {noun} #{cnt+1}"
-                                        state["subline"] = "Seat jig until all 4 flash pins turn green"
+                            with state_lock:
+                                still_lift = state["wait_lift"]
+                                if still_lift and in_cd:
+                                    sec = int(max(1, round(cooldown_until - now_t)))
+                                    state["subline"] = f"Lift jig · auto-rearms in {sec} s"
+                                elif not still_lift and in_cd:
+                                    sec = int(max(1, round(cooldown_until - now_t)))
+                                    state["headline"] = f"Cooldown · {sec}s"
+                                    state["subline"] = "Auto-rearming for next Label — grab next tag"
+                                elif not still_lift and not in_cd:
+                                    state["cooldown_until"] = 0.0
+                                    state["armed"] = True
+                                    state["stage"] = "armed"
+                                    state["page_cur"] = 0
+                                    state["headline"] = f"Ready for Label #{cnt+1}" if mode == "bulk-callisto" else "Ready to Flash Label"
+                                    state["subline"] = "Seat jig on next tag — auto-unlocks & flashes"
                                     chime("Tink")
-                                    add_log(f"Ready for {noun} #{cnt+1}")
-                            else:
-                                lift_streak = 0
-                        elif armed and time.time() >= retry_after:
+                        elif armed and mode != "idle" and now_t >= retry_after:
                             if n_ok == 4:
-                                streak += 1
-                                if streak >= 2:
+                                # Smart Hub Guard: never silently overwrite a live Galileo Hub in auto Label mode
+                                if mode in ("flash-label", "bulk-callisto") and hub_pong and not force_ovw:
                                     streak = 0
-                                    chime("Glass")
-                                    run_job(tr, mode)
+                                    with state_lock:
+                                        state["hub_guard"] = True
+                                        state["headline"] = "Hub Tag Protected"
+                                        state["subline"] = "Live Galileo Hub detected — click 'Overwrite as Label' if intentional"
+                                else:
+                                    streak += 1
+                                    if streak >= 3 or force_ovw:
+                                        streak = 0
+                                        with state_lock:
+                                            state["hub_guard"] = False
+                                            state["force_overwrite"] = False
+                                        chime("Glass")
+                                        run_job(tr, mode)
                             else:
                                 streak = 0
-                                if n_ok == 3 and time.time() - last_pop >= 0.9:
+                                if n_ok == 3 and now_t - last_pop >= 0.9:
                                     chime("Pop")
-                                    last_pop = time.time()
-                    time.sleep(0.14)
+                                    last_pop = now_t
+                    time.sleep(0.18)
         except Exception:
             with state_lock:
                 state["adapter"] = "bridge" if want_bridge_handoff.is_set() else "offline"
@@ -1281,36 +1517,42 @@ class Handler(BaseHTTPRequestHandler):
             mode = str(body.get("mode") or "idle")
             if mode not in VALID_MODES:
                 return self.reply({"ok": False, "error": "invalid mode"}, code=400)
-            if mode != "idle" and state.get("hub_shared"):
+            if mode != "idle" and (state.get("hub_shared") or state.get("hub_running")):
                 stop_hub_server()
             with state_lock:
                 state["mode"] = mode
                 state["wait_lift"] = False
+                state["cooldown_until"] = 0.0
+                state["hub_guard"] = False
+                state["force_overwrite"] = False
                 state["retry_after"] = 0.0
                 state["page_cur"] = 0
                 state["page_total"] = 0
                 if mode == "idle":
                     state["armed"] = False
                     state["stage"] = "idle"
-                    state["headline"] = "Safe Standby"
-                    state["subline"] = "Flashing disarmed · Safe to rest in 8-pin combo jig"
+                    state["headline"] = "Paused"
+                    state["subline"] = "Auto-flash paused — live terminal monitor still active"
                 else:
                     state["armed"] = True
                     state["stage"] = "armed"
-                    if mode == "bulk-callisto":
-                        state["headline"] = f"Ready for Label #{state['bulk_count']+1}"
-                        state["subline"] = "Seat jig until all 4 flash pins turn green (auto-unlocks stock tags)"
-                    elif mode == "bulk-unlock":
-                        state["headline"] = f"Ready to Unlock Tag #{state['unlock_count']+1}"
-                        state["subline"] = "Seat jig until all 4 flash pins turn green (~4 s 0x54 wipe + UNLOCKED screen badge)"
-                    elif mode == "erase-and-flash-galileo-combo":
-                        state["headline"] = "Ready to Flash Hub+Flasher Combo"
-                        state["subline"] = "Seat jig until all 4 flash pins turn green (draws HUB+FLASHER on screen)"
+                    if mode in ("flash-label", "bulk-callisto"):
+                        state["headline"] = "Ready to Flash Label" if mode == "flash-label" else f"Ready for Label #{state['bulk_count']+1} (Bulk)"
+                        state["subline"] = "Seat jig on any tag — auto-unlocks & flashes (15s cooldown)" if mode == "flash-label" else "Instant re-arm on lift · auto-unlocks & flashes"
                     else:
-                        state["headline"] = "Ready to Flash Wireless Hub"
-                        state["subline"] = "Seat jig until all 4 flash pins turn green (draws WIRELESS HUB on screen)"
+                        state["headline"] = "Ready to Flash Hub"
+                        state["subline"] = "Seat jig until all 4 flash pins turn green (single tag)"
             chime("Tink")
             add_log(f"Flash mode -> {mode}")
+            return self.reply({"ok": True})
+
+        if self.path == "/api/flash/overwrite":
+            with state_lock:
+                state["force_overwrite"] = True
+                state["hub_guard"] = False
+                state["armed"] = True
+                if state["mode"] == "idle":
+                    state["mode"] = "flash-label"
             return self.reply({"ok": True})
 
         if self.path == "/api/bulk/reset":
@@ -1336,7 +1578,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/batch/render":
             item = _clean_item(body.get("item") or {})
             style = lr.merge_style(body.get("style"))
-            return self.reply({"ok": True, "png": lr.render_data_uri(item, style)})
+            png, used_h = lr.render_data_uri_with_meta(item, style)
+            return self.reply({"ok": True, "png": png, "used_h": used_h})
 
         if self.path == "/api/batch/render_all":
             items = body.get("items")
@@ -1379,9 +1622,9 @@ class Handler(BaseHTTPRequestHandler):
 
         if self.path == "/api/hub/start":
             ok, msg = start_hub_server(
-                body.get("conn_mode", "wired"),
+                body.get("conn_mode", "auto"),
                 body.get("port", ""),
-                body.get("wifi_host", "uu340.local"),
+                body.get("wifi_host", ""),
             )
             return self.reply({"ok": ok, "msg": msg})
 
@@ -1396,9 +1639,47 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/wifi/set":
             ssid = (body.get("ssid") or "").strip()
             pw = body.get("password") or ""
-            with pending_wifi_lock:
-                pending_wifi_cmd.append((ssid, pw))
-            return self.reply({"ok": True, "msg": f"Sending '{ssid}' to XIAO over USB…"})
+            with state_lock:
+                was_shared = bool(state.get("hub_shared"))
+                wifi_ip = state["wifi"].get("sta", "")
+                usb_online = (state.get("adapter") == "online")
+            if not usb_online and not was_shared and wifi_ip and wifi_ip != "-":
+                # Update Wi-Fi directly over HTTP when XIAO is wireless
+                try:
+                    req = urllib.request.Request(
+                        f"http://{wifi_ip}/api/wifi",
+                        data=json.dumps({"ssid": ssid, "password": pw}).encode(),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=3.0):
+                        pass
+                    with state_lock:
+                        state["wifi_msg"] = f"Saved '{ssid}' — reconnecting…"
+                    return self.reply({"ok": True, "msg": f"Saved '{ssid}' — reconnecting…"})
+                except Exception as exc:
+                    return self.reply({"ok": False, "msg": f"Wi-Fi update failed: {exc}"})
+
+            def _apply_usb_wifi() -> None:
+                if was_shared:
+                    with state_lock:
+                        state["wifi_msg"] = f"Pausing USB Hub to save '{ssid}'…"
+                    stop_hub_server()
+                    time.sleep(0.4)
+                with pending_wifi_lock:
+                    pending_wifi_cmd.append((ssid, pw))
+                # Wait briefly for IP, then restore Hub (prefers Wi-Fi automatically!)
+                if was_shared:
+                    for _ in range(22):
+                        time.sleep(0.5)
+                        with state_lock:
+                            sta = state["wifi"].get("sta", "")
+                        if sta and sta != "-":
+                            break
+                    start_hub_server("auto", "", "")
+
+            threading.Thread(target=_apply_usb_wifi, daemon=True).start()
+            return self.reply({"ok": True, "msg": f"Saving '{ssid}'…"})
 
         if self.path == "/api/xiao/update":
             if state.get("xiao_fw_busy"):
@@ -1440,12 +1721,16 @@ if __name__ == "__main__":
         bind_host = sys.argv[sys.argv.index("--host") + 1]
     if "--mode" in sys.argv:
         m = sys.argv[sys.argv.index("--mode") + 1]
-        if m in VALID_MODES and m != "idle":
+        if m in VALID_MODES:
             state["mode"] = m
-            state["armed"] = True
-            state["stage"] = "armed"
-            state["headline"] = "Ready for Label #1" if m == "bulk-callisto" else "Ready"
-            state["subline"] = "Seat jig until all 4 flash pins turn green"
+            state["armed"] = (m != "idle")
+            state["stage"] = "idle" if m == "idle" else "armed"
+            if m == "idle":
+                state["headline"] = "Paused"
+                state["subline"] = "Auto-flash paused — live terminal monitor still active"
+            else:
+                state["headline"] = "Ready for Label #1 (Bulk)" if m == "bulk-callisto" else ("Ready to Flash Hub" if "galileo" in m else "Ready to Flash Label")
+                state["subline"] = "Seat jig until all 4 flash pins turn green"
     state["hub_running"] = probe_hub_http()
     if (os.environ.get("UU340_AUTO_HUB", "").lower() in ("1", "true", "yes") or "--auto-hub" in sys.argv) and not state["hub_running"]:
         _hm = os.environ.get("UU340_HUB_MODE", "wifi").strip() or "wifi"

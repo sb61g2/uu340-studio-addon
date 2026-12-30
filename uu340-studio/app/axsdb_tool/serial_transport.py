@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import socket
 import zlib
 from collections.abc import Callable, Iterable
 
@@ -10,8 +11,85 @@ from .client import DebugError
 from .protocol import unpack_lsb_bits
 
 
+class _TcpSocketStream:
+    """Low-latency TCP_NODELAY socket adapter implementing pyserial's stream methods."""
+
+    def __init__(self, url: str, timeout: float = 5.0) -> None:
+        rest = url[len("socket://"):].strip("/")
+        if ":" in rest:
+            host, port_s = rest.rsplit(":", 1)
+            port = int(port_s)
+        else:
+            host, port = rest, 3401
+        sock = socket.create_connection((host, port), timeout=min(timeout, 3.0))
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        sock.settimeout(timeout)
+        self._sock = sock
+        self._buf = bytearray()
+
+    def write(self, data: bytes) -> int:
+        self._sock.sendall(data)
+        return len(data)
+
+    def flush(self) -> None:
+        return None
+
+    def reset_input_buffer(self) -> None:
+        self._buf.clear()
+        old = self._sock.gettimeout()
+        self._sock.settimeout(0.01)
+        try:
+            while True:
+                chunk = self._sock.recv(4096)
+                if not chunk:
+                    break
+        except (TimeoutError, socket.timeout, BlockingIOError):
+            pass
+        finally:
+            self._sock.settimeout(old)
+
+    def read(self, size: int = 1) -> bytes:
+        while len(self._buf) < size:
+            try:
+                chunk = self._sock.recv(max(4096, size - len(self._buf)))
+            except (TimeoutError, socket.timeout):
+                break
+            if not chunk:
+                break
+            self._buf.extend(chunk)
+        out = bytes(self._buf[:size])
+        del self._buf[:len(out)]
+        return out
+
+    def readline(self) -> bytes:
+        while True:
+            idx = self._buf.find(b"\n")
+            if idx >= 0:
+                out = bytes(self._buf[:idx + 1])
+                del self._buf[:idx + 1]
+                return out
+            try:
+                chunk = self._sock.recv(4096)
+            except (TimeoutError, socket.timeout):
+                out = bytes(self._buf)
+                self._buf.clear()
+                return out
+            if not chunk:
+                out = bytes(self._buf)
+                self._buf.clear()
+                return out
+            self._buf.extend(chunk)
+
+    def close(self) -> None:
+        try:
+            self._sock.close()
+        except Exception:
+            pass
+
+
 class SerialTransport:
-    """Translate target operations into the adapter's USB-CDC protocol.
+    """Translate target operations into the adapter's USB-CDC or TCP (:3401) protocol.
 
     Protocol v1 uses ASCII lines: ``S <hex>``, ``R <clocks>``, ``I <clocks>``,
     ``H <clocks>``, ``P <mask>``, ``D``, and ``V``, with ``OK [hex]`` or
@@ -20,7 +98,7 @@ class SerialTransport:
     Protocol v2 (``version()[0] >= 2``) adds binary-framed high-speed commands
     (``[0x02][op][len_lo][len_hi][payload]``) that run batched debug exchanges,
     bulk memory reads/writes, and local NVBUSY-polled flash operations directly
-    on the RP2350's unified PIO transceiver.
+    on the adapter.
     """
 
     def __init__(
@@ -31,6 +109,10 @@ class SerialTransport:
         timeout: float = 5.0,
         serial_factory=None,
     ) -> None:
+        if serial_factory is None and isinstance(port, str) and port.startswith("socket://"):
+            self._serial = _TcpSocketStream(port, timeout=timeout)
+            self._protocol_version: int | None = None
+            return
         if serial_factory is None:
             try:
                 import serial
